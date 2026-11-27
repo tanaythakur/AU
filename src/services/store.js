@@ -6,7 +6,7 @@
  * Business rules (overpayment, slot overlap, immutability, audit) are enforced IN THE DATABASE; the checks in the
  * UI are only for convenience. Payments, memberships and expenses history is never overwritten.
  */
-import { addDays, addMonths, endOfMonth, format, isAfter, parseISO, startOfMonth, startOfYear, subMonths } from 'date-fns'
+import { addDays, addMonths, differenceInCalendarDays, endOfMonth, format, isAfter, parseISO, startOfMonth, startOfYear, subMonths } from 'date-fns'
 import { supabase } from '@/lib/supabaseClient'
 import { formatDate, formatHour } from '@/utils/format'
 import {
@@ -81,7 +81,12 @@ export function enrichBooking(b) {
   }
 }
 
-export const payerName = (p) => (p.student_id ? getStudent(p.student_id)?.full_name : getBooking(p.arena_booking_id)?.customer_name) || '—'
+export const payerName = (p) => {
+  if (!p.student_id) return getBooking(p.arena_booking_id)?.customer_name || '—'
+  const s = getStudent(p.student_id)
+  return s ? `${s.full_name}${s.status === 'deleted' ? ' (deleted)' : ''}` : '—'
+}
+export const isStudentGone = (id) => ['deleted', 'purged'].includes(getStudent(id)?.status)
 export const paymentType = (p) => (p.student_id ? 'Membership' : 'Arena booking')
 export const paymentLinkLabel = (p) =>
   p.membership_id ? `${getMembership(p.membership_id)?.plan_name} plan` : (() => { const b = getBooking(p.arena_booking_id); return b ? `${formatDate(b.booking_date)}, ${formatHour(b.start_hour)}–${formatHour(b.end_hour)}` : '—' })()
@@ -140,15 +145,38 @@ export async function updateStudent(id, patch) {
   await refresh('students', 'audit')
 }
 
-/** Permanent delete. The database refuses it if the student has any membership/payment history (archive instead). */
+/** "Delete" moves the student to a 30-day trash. Restorable. Money records are never touched. */
 export async function deleteStudent(id) {
   await run(supabase.rpc('delete_student', { p_student_id: id }))
   await refresh('students', 'audit')
 }
-/** 'archived' hides a student from lists but keeps every payment and report; 'active' restores. */
-export async function setStudentStatus(id, status) {
-  await run(supabase.from('students').update({ status }).eq('id', id))
+export async function restoreStudent(id) {
+  await run(supabase.rpc('restore_student', { p_student_id: id }))
   await refresh('students', 'audit')
+}
+/** Days left before a deleted student's personal details are erased for good (30 days after deletion). */
+export const trashDaysLeft = (s) => {
+  if (!s.deleted_at) return 30
+  return Math.max(0, 30 - differenceInCalendarDays(TODAY, parseISO(s.deleted_at.slice(0, 10))))
+}
+/** Called after sign-in. The database erases students whose 30 days are over (also scheduled daily if pg_cron exists). */
+export async function purgeDeletedStudents() {
+  const r = await run(supabase.rpc('purge_deleted_students'))
+  if (r && (r.removed || r.anonymised)) await refresh('students', 'memberships', 'payments', 'audit')
+  return r
+}
+
+/** Correct a payment (amount / method / reference / date). Needs a reason; audited before -> after. */
+export async function correctPayment(id, { amount, payment_method, reference_number, date, reason }) {
+  await run(supabase.rpc('correct_payment', {
+    p_payment_id: id, p_amount: Number(amount), p_method: payment_method, p_reference: reference_number || '', p_date: date || null, p_reason: reason,
+  }))
+  await refresh('payments', 'audit')
+}
+/** Correct a membership's plan and/or start date (end date is recalculated). Needs a reason; audited. */
+export async function correctMembership(id, { plan_id, start_date, reason }) {
+  await run(supabase.rpc('correct_membership', { p_membership_id: id, p_plan_id: plan_id || null, p_start_date: start_date, p_reason: reason }))
+  await refresh('memberships', 'payments', 'audit')
 }
 
 /** Hours already taken on a date. Display aid only: the database exclusion constraint is the real guard. */

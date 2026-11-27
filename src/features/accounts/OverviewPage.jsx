@@ -5,7 +5,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Banknote, Coins, HandCoins, Landmark,
 import { Card, CardHeader, ChartCard, StatCard } from '@/components/ui'
 import { CHART, ChartLegend, ChartTooltip, axisProps, currencyAxis } from '@/components/common/charts'
 import { expenseRecords, financialSummary, group, incomeRecords, periodSeries } from '@/services/accounting'
-import { useStore } from '@/services/store'
+import { isStudentGone, useStore } from '@/services/store'
 import { formatDate, formatINR } from '@/utils/format'
 import { usePageLoading } from '@/hooks/usePageLoading'
 
@@ -18,6 +18,7 @@ export default function OverviewPage() {
     return {
       s: financialSummary(range),
       series: periodSeries(range, 'month'),
+      sources: sourcesOf(incomeRecords(range)),
       byCat: group(exp, (e) => e.category, (e) => e.amount).slice(0, 6),
       due: incomeRecords(range).filter((x) => x.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 5),
       payable: exp.filter((e) => e.status === 'pending').slice(0, 5),
@@ -68,6 +69,29 @@ export default function OverviewPage() {
         </Card>
       </div>
 
+      <Card className="mb-6">
+        <CardHeader title="How these numbers add up" description="Every rupee of revenue by source, so nothing appears from nowhere."
+          action={<Link to="/accounts/income" className="text-body-sm font-medium text-primary hover:underline">See every line</Link>} />
+        <div className="grid gap-6 md:grid-cols-2">
+          <dl className="text-body">
+            <Line label="Student fees (current students)" value={d.sources.fees} />
+            <Line label={`Student fees from deleted students${d.sources.deletedCount ? ` (${d.sources.deletedCount})` : ''}`} value={d.sources.deleted} flag={d.sources.deleted > 0} />
+            <Line label="Arena bookings" value={d.sources.arena} />
+            <Line label="Other income" value={d.sources.other} />
+            <Line label="Total revenue" value={d.sources.total} strong />
+          </dl>
+          <dl className="text-body">
+            <Line label="Total revenue (billed)" value={d.sources.total} />
+            <Line label="Received so far" value={d.sources.received} />
+            <Line label="Still to collect" value={d.sources.pending} strong />
+            <p className="mt-3 text-caption text-text-secondary">
+              Deleting a student never changes these totals: their payments stay in your books and are labelled “Deleted student”. If a payment was entered wrongly, use the pencil on the student's page to correct it (the old value stays in the audit log).
+              “Cash received” above counts money by the day it arrived; this table counts by billing date, so the two can differ for a chosen period.
+            </p>
+          </dl>
+        </div>
+      </Card>
+
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader title="Largest pending receivables" action={<Link to="/accounts/income" className="text-body-sm font-medium text-primary hover:underline">Income register</Link>} />
@@ -87,5 +111,26 @@ export default function OverviewPage() {
         </Card>
       </div>
     </>
+  )
+}
+
+function sourcesOf(recs) {
+  const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
+  const mem = recs.filter((x) => x.kind === 'membership')
+  const gone = mem.filter((x) => isStudentGone(x.student_id))
+  const live = mem.filter((x) => !isStudentGone(x.student_id))
+  return {
+    fees: sum(live, (x) => x.amount), deleted: sum(gone, (x) => x.amount), deletedCount: new Set(gone.map((x) => x.student_id)).size,
+    arena: sum(recs.filter((x) => x.kind === 'arena'), (x) => x.amount), other: sum(recs.filter((x) => x.kind === 'manual'), (x) => x.amount),
+    total: sum(recs, (x) => x.amount), received: sum(recs, (x) => x.received), pending: sum(recs, (x) => x.balance),
+  }
+}
+
+function Line({ label, value, strong, flag }) {
+  return (
+    <div className={`flex items-center justify-between border-b border-border-light py-2 ${strong ? 'font-semibold' : ''}`}>
+      <span className={flag ? 'text-danger-text' : ''}>{label}</span>
+      <span className="tabular-nums">{formatINR(value)}</span>
+    </div>
   )
 }

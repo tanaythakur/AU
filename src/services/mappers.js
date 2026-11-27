@@ -25,7 +25,7 @@ export const mapPlan = (r) => ({
 })
 export const mapStudent = (r) => ({
   id: r.id, full_name: r.full_name, mobile: r.mobile, gender: r.gender || '', date_of_birth: r.date_of_birth || '',
-  admission_date: r.admission_date, status: r.status,
+  admission_date: r.admission_date, status: r.status, deleted_at: r.deleted_at ? toIST(r.deleted_at) : '',
 })
 export const mapMembership = (r) => ({
   id: r.id, student_id: r.student_id, plan_id: r.plan_id, plan_name: r.plan_name, duration_months: r.duration_months,

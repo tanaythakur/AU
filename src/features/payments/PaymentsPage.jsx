@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Download, Ellipsis, IndianRupee, Printer, RotateCcw } from 'lucide-react'
+import { Download, Ellipsis, IndianRupee, Pencil, Printer, RotateCcw } from 'lucide-react'
 import {
   ConfirmDialog, DataTable, DropdownMenu, EmptyState, FilterBar, FilterSelect, Button, PageHeader, SearchInput, StatCard, StatusBadge, useToast,
 } from '@/components/ui'
@@ -8,6 +8,7 @@ import { PAYMENT_METHODS, PERIOD_OPTIONS, methodLabel, payments } from '@/data/d
 import { inRange, payerName, paymentLinkLabel, paymentType, periodRange, refundPayment, useStore } from '@/services/store'
 import { downloadCSV, formatDateTime, formatINR } from '@/utils/format'
 import { usePageLoading } from '@/hooks/usePageLoading'
+import PaymentEditModal from './PaymentEditModal'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 /** Ledger only. Payments are created where they are collected (student, membership, arena). */
@@ -23,6 +24,7 @@ export default function PaymentsPage() {
   const [method, setMethod] = useState('all')
   const [status, setStatus] = useState('all')
   const [refunding, setRefunding] = useState(null)
+  const [editing, setEditing] = useState(null)
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
@@ -61,7 +63,7 @@ export default function PaymentsPage() {
             trigger={() => <Ellipsis size={16} />}
             items={[
               { label: 'View receipt', icon: Printer, to: `/payments/${p.id}/receipt` },
-              ...(p.status === 'completed' ? [{ divider: true }, { label: 'Mark as refunded', icon: RotateCcw, danger: true, onClick: () => setRefunding(p) }] : []),
+              ...(p.status === 'completed' ? [{ label: 'Correct payment', icon: Pencil, onClick: () => setEditing(p) }, { divider: true }, { label: 'Mark as refunded', icon: RotateCcw, danger: true, onClick: () => setRefunding(p) }] : []),
             ]}
           />
         </div>
@@ -90,6 +92,7 @@ export default function PaymentsPage() {
       </FilterBar>
       <DataTable columns={columns} rows={rows} loading={loading} minWidth={980} onRowClick={(p) => navigate(`/payments/${p.id}/receipt`)}
         empty={<EmptyState icon={IndianRupee} title="No payments found" description="No transaction matches your filters." />} />
+      {editing && <PaymentEditModal payment={editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={!!refunding} onClose={() => setRefunding(null)} title="Mark as refunded?"
         message={`${refunding?.receipt_number} (${formatINR(refunding?.amount)}) will stay in the ledger as refunded and stop counting as cash collected.`}

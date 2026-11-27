@@ -130,6 +130,8 @@ export async function loadAll() {
     await fetchKeys(ALL)
     mapAll(ALL)
     setStatus({ state: 'ready', error: null })
+    // erase students whose 30 days in the trash are over (silent; never blocks the app)
+    Promise.resolve(supabase.rpc('purge_deleted_students')).then(({ data }) => { if (data && (data.removed || data.anonymised)) refresh('students', 'memberships', 'payments', 'audit').catch(() => {}) }).catch(() => {})
   } catch (e) {
     const fe = isAuthFailure(e) ? friendlyError(e) : friendlyError(e)
     if (isAuthFailure(e)) await supabase.auth.signOut().catch(() => {})

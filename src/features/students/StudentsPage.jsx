@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArchiveRestore, Download, IndianRupee, Pencil, Plus, RefreshCw, Trash2, Users } from 'lucide-react'
 import { Button, DataTable, EmptyState, FilterBar, IconButton, PageHeader, SearchInput, StatusBadge } from '@/components/ui'
 import { students } from '@/data/db'
-import { studentRow, useStore } from '@/services/store'
+import { studentRow, trashDaysLeft, useStore } from '@/services/store'
 import { downloadCSV, formatDate, formatINR } from '@/utils/format'
 import { cn } from '@/utils/cn'
 import { usePageLoading } from '@/hooks/usePageLoading'
@@ -18,7 +18,7 @@ const FILTERS = [
   { key: 'expiring', label: 'Expiring soon' },
   { key: 'expired', label: 'Expired' },
   { key: 'due', label: 'Balance due' },
-  { key: 'archived', label: 'Archived' },
+  { key: 'deleted', label: 'Deleted' },
 ]
 
 export default function StudentsPage() {
@@ -34,10 +34,10 @@ export default function StudentsPage() {
 
   const everyone = useMemo(() => students.map(studentRow), [v])
   const all = useMemo(() => everyone.filter((s) => s.status === 'active'), [everyone])
-  const archived = useMemo(() => everyone.filter((s) => s.status === 'archived'), [everyone])
+  const archived = useMemo(() => everyone.filter((s) => s.status === 'deleted'), [everyone])
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return (filter === 'archived' ? archived : all)
+    return (filter === 'deleted' ? archived : all)
       .filter((s) => !t || s.full_name.toLowerCase().includes(t) || s.mobile.includes(t))
       .filter((s) => {
         const c = s.current
@@ -55,11 +55,11 @@ export default function StudentsPage() {
     expiring: all.filter((s) => s.current?.status === 'active' && s.current.days_left <= 7).length,
     expired: all.filter((s) => ['expired', 'none'].includes(s.membership_status)).length,
     due: all.filter((s) => s.outstanding > 0).length,
-    archived: archived.length,
+    deleted: archived.length,
   }
 
   const columns = [
-    { key: 'full_name', header: 'Student', sortable: true, render: (s) => <Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{s.full_name}</Link> },
+    { key: 'full_name', header: 'Student', sortable: true, render: (s) => <div><Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{s.full_name}</Link>{s.status === 'deleted' && <p className="text-caption text-danger-text">Deleted · erased for good in {trashDaysLeft(s)} day{trashDaysLeft(s) === 1 ? '' : 's'}</p>}</div> },
     { key: 'mobile', header: 'Mobile' },
     { key: 'plan', header: 'Plan', render: (s) => s.current?.plan_name || <span className="text-text-tertiary">—</span> },
     {
@@ -85,9 +85,9 @@ export default function StudentsPage() {
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {s.status === 'active' && s.outstanding > 0 && <Button size="sm" variant="secondary" icon={IndianRupee} onClick={() => setCollect({ membershipId: s.unpaid_membership.id })}>Collect</Button>}
           {s.status === 'active' && <Button size="sm" icon={RefreshCw} onClick={() => setMembershipFor({ studentId: s.id, renew: true })}>Renew</Button>}
-          {s.status === 'archived'
+          {s.status === 'deleted'
             ? <Button size="sm" variant="secondary" icon={ArchiveRestore} onClick={() => setRemoving(s)}>Restore</Button>
-            : <><IconButton as={Link} to={`/students/${s.id}/edit`} icon={Pencil} label="Edit student" size="sm" /><IconButton icon={Trash2} label={`Delete or archive ${s.full_name}`} size="sm" onClick={() => setRemoving(s)} /></>}
+            : <><IconButton as={Link} to={`/students/${s.id}/edit`} icon={Pencil} label="Edit student" size="sm" /><IconButton icon={Trash2} label={`Delete ${s.full_name}`} size="sm" onClick={() => setRemoving(s)} /></>}
         </div>
       ),
     },

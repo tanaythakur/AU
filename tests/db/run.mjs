@@ -207,23 +207,116 @@ try {
     await adm((c) => c.query('update membership_plans set price=1500 where id=$1', [monthly]))
   })
 
-  await T('delete student: allowed only with no history; with memberships it is refused and archiving keeps the books intact', async () => {
-    const fresh = (await rpc('enroll_student', { p_full_name: 'Mistake Entry', p_mobile: '9812399991' })).student_id
-    await rpc('delete_student', { p_student_id: fresh })
-    eq((await sup.query('select count(*)::int n from students where id=$1', [fresh])).rows[0].n, 0, 'row removed')
-    const log = (await sup.query("select action, before->>'full_name' n from audit_logs where entity='students' and entity_id=$1 order by id", [fresh])).rows
-    eq(log.map((x) => x.action), ['create', 'delete'], 'create and delete are both audited'); eq(log[1].n, 'Mistake Entry', 'snapshot of the deleted student')
-    await rejects(rpc('delete_student', { p_student_id: s1 }), /cannot be deleted/)
-    eq((await sup.query('select count(*)::int n from students where id=$1', [s1])).rows[0].n, 1, 'student with history still exists')
-    await rejects(adm((c) => c.query('delete from students where id=$1', [fresh])), /permission denied/) // no direct DELETE grant
-    await rejects(rpc('delete_student', { p_student_id: crypto.randomUUID() }), /not found/)
+  /* ---------------------------------------------------------------- corrections */
+  const sumNow = async () => (await sup.query('select public.accounting_summary() r')).rows[0].r
+  await T('correct payment: edits amount/method/reference/date WITH a reason; audited before -> after; receipt number unchanged', async () => {
+    const st = await rpc('enroll_student', { p_full_name: 'Correct Me', p_mobile: '9812399992', p_plan_id: monthly, p_start_date: '2026-06-01', p_pay_amount: 500, p_method: 'cash' })
+    const pid = (await sup.query('select id, receipt_number from payments where membership_id=$1', [st.membership_id])).rows[0]
+    const fix = (o) => rpc('correct_payment', { p_payment_id: pid.id, p_amount: 700, p_method: 'upi', p_reference: 'UTR1', p_reason: 'Customer paid more', ...o })
+    await rejects(fix({ p_reason: '  ' }), /short reason/)
+    await rejects(fix({ p_amount: 99999 }), /more than the balance due/)
+    await rejects(fix({ p_amount: 0 }), /greater than zero/)
+    await rejects(fix({ p_method: 'barter' }), /payment method/)
+    await rejects(fix({ p_date: '2999-01-01' }), /future/)
+    const s0 = await sumNow()
+    await fix({ p_date: '2026-06-03' })
+    const r = (await sup.query("select amount::float a, payment_method m, reference_number ref, to_char(public.ist_date(payment_date),'YYYY-MM-DD') d, correction_reason cr, corrected_at is not null c, receipt_number rn from payments where id=$1", [pid.id])).rows[0]
+    eq(r, { a: 700, m: 'upi', ref: 'UTR1', d: '2026-06-03', cr: 'Customer paid more', c: true, rn: pid.receipt_number })
+    const s1_ = await sumNow()
+    eq(Number(s1_.cash_received) - Number(s0.cash_received), 200, 'cash received moved by exactly the correction')
+    eq(Number(s0.receivables) - Number(s1_.receivables), 200, 'receivable fell by the same amount')
+    const log = (await sup.query("select before->>'amount' b, after->>'amount' a, after->>'correction_reason' why, action, actor_email from audit_logs where entity='payments' and entity_id=$1 order by id desc limit 1", [pid.id])).rows[0]
+    eq([log.b, log.a, log.why, log.action, log.actor_email], ['500.00', '700.00', 'Customer paid more', 'update', ADMIN], 'audit trail')
+  })
+  await T('correct payment: no back door (direct updates still blocked), refunded/foreign users refused', async () => {
+    const pid = (await sup.query("select id from payments where status='completed' limit 1")).rows[0].id
+    await rejects(adm((c) => c.query('update payments set amount=1 where id=$1', [pid])), /permission denied/)
+    await rejects(sup.query('update payments set amount=1 where id=$1', [pid]), /cannot be edited directly/)
+    const refunded = (await sup.query("select id from payments where status='refunded' limit 1")).rows[0]?.id
+    if (refunded) await rejects(rpc('correct_payment', { p_payment_id: refunded, p_amount: 5, p_method: 'cash', p_reason: 'x' }), /Only a completed payment/)
+    await rejects(asUser(sup, outsiderId, (c) => c.query("select public.correct_payment($1,5,'cash','',null,'x')", [pid])), /Not authorized/)
+    await rejects(asUser(sup, null, (c) => c.query("select public.correct_payment($1,5,'cash','',null,'x')", [pid])), /permission denied/)
+  })
+  await T('correct payment: PARALLEL corrections cannot push a membership past its price', async () => {
+    const st = await rpc('enroll_student', { p_full_name: 'Race Fix', p_mobile: '9812399993', p_plan_id: monthly, p_start_date: '2026-06-01', p_pay_amount: 500, p_method: 'cash' })
+    await rpc('record_payment', { p_membership_id: st.membership_id, p_amount: 500, p_method: 'cash' })
+    const ids = (await sup.query('select id from payments where membership_id=$1', [st.membership_id])).rows.map((x) => x.id)
+    const pl = pool(6)
+    const attempt = async (id) => {
+      const c = await pl.connect()
+      try {
+        await c.query('begin'); await c.query('set local role authenticated')
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: adminId, role: 'authenticated', email: ADMIN })])
+        await c.query("select public.correct_payment($1, 900, 'cash', '', null, 'race')", [id])
+        await c.query('commit'); return true
+      } catch { await c.query('rollback').catch(() => {}); return false } finally { c.release() }
+    }
+    const res = await Promise.all(ids.map(attempt)); await pl.end()
+    eq(res.filter(Boolean).length, 1, 'only one of two corrections to 900 fits a 1,500 price')
+    const paid = (await sup.query("select sum(amount)::float s from payments where membership_id=$1", [st.membership_id])).rows[0].s
+    ok(paid <= 1500, `paid ${paid} must not exceed 1500`)
+  })
+  await T('correct membership: plan/start date change recalculates the end date; cannot go below what is already paid', async () => {
+    const st = await rpc('enroll_student', { p_full_name: 'Fix Plan', p_mobile: '9812399994', p_plan_id: monthly, p_start_date: '2026-07-10', p_pay_amount: 1000, p_method: 'cash' })
+    const row = async () => (await sup.query("select plan_name, price::float p, to_char(start_date,'YYYY-MM-DD') s, to_char(end_date,'YYYY-MM-DD') e, notes from memberships where id=$1", [st.membership_id])).rows[0]
+    const fix = (o) => rpc('correct_membership', { p_membership_id: st.membership_id, p_plan_id: monthly, p_start_date: '2026-07-20', p_reason: 'Wrong date entered', ...o })
+    await rejects(fix({ p_reason: '' }), /short reason/)
+    await fix({})
+    let m = await row(); eq([m.s, m.e, m.p], ['2026-07-20', '2026-08-19', 1500], 'same plan: dates move, price snapshot kept')
+    ok(/Corrected: Wrong date entered/.test(m.notes))
+    await fix({ p_plan_id: quarterly, p_reason: 'Upgraded to quarterly' })
+    m = await row(); eq([m.plan_name, m.p, m.e], ['Quarterly', 4000, '2026-10-19'], 'new plan: new price + end date')
+    const tiny = await plan('Tiny', 1, 500)
+    await rejects(fix({ p_plan_id: tiny, p_reason: 'cheaper' }), /more than the new price/)
+    await rejects(fix({ p_plan_id: crypto.randomUUID(), p_reason: 'nope' }), /not available/)
+    const log = (await sup.query("select before->>'start_date' b, after->>'start_date' a from audit_logs where entity='memberships' and entity_id=$1 and action='update' order by id limit 1", [st.membership_id])).rows[0]
+    eq([log.b, log.a], ['2026-07-10', '2026-07-20'], 'audit before/after')
+    await rejects(asUser(sup, outsiderId, (c) => c.query("select public.correct_membership($1,null,'2026-01-01','x')", [st.membership_id])), /Not authorized/)
+  })
+
+  /* ---------------------------------------------------------------- student trash */
+  await T('delete student = 30-day trash: restorable, books unchanged, only the admin can do it', async () => {
+    const before = await sumNow()
+    const r = await rpc('delete_student', { p_student_id: s1 })
+    ok(r.purge_after, 'tells when it will be purged')
+    const st = (await sup.query("select status, deleted_at is not null d from students where id=$1", [s1])).rows[0]
+    eq(st, { status: 'deleted', d: true })
+    const after = await sumNow()
+    eq([after.revenue, after.cash_received, after.receivables], [before.revenue, before.cash_received, before.receivables], 'money must not change when a student is deleted')
+    await rejects(rpc('delete_student', { p_student_id: s1 }), /already deleted/)
+    await rejects(adm((c) => c.query('delete from students where id=$1', [s1])), /permission denied/) // no direct DELETE
     await rejects(asUser(sup, outsiderId, (c) => c.query('select public.delete_student($1)', [s1])), /Not authorized/)
-    await rejects(asUser(sup, null, (c) => c.query('select public.delete_student($1)', [s1])), /permission denied/)
-    const before = (await sup.query('select public.accounting_summary() r')).rows[0].r
-    await adm((c) => c.query("update students set status='archived' where id=$1", [s1]))
-    const after = (await sup.query('select public.accounting_summary() r')).rows[0].r
-    eq([after.revenue, after.cash_received, after.receivables], [before.revenue, before.cash_received, before.receivables], 'archiving must not change any financial figure')
-    await adm((c) => c.query("update students set status='active' where id=$1", [s1])) // restore
+    await rejects(asUser(sup, null, (c) => c.query('select public.restore_student($1)', [s1])), /permission denied/)
+    await rpc('restore_student', { p_student_id: s1 })
+    eq((await sup.query("select status, deleted_at is null d from students where id=$1", [s1])).rows[0], { status: 'active', d: true })
+    await rejects(rpc('restore_student', { p_student_id: s1 }), /not deleted/)
+    const acts = (await sup.query("select after->>'status' s from audit_logs where entity='students' and entity_id=$1 and action='update' order by id desc limit 2", [s1])).rows.map((x) => x.s)
+    eq(acts, ['active', 'deleted'], 'delete and restore are both audited')
+  })
+  await T('purge after 30 days: no-history student vanishes; student with payments is anonymised but the money stays and reports still match', async () => {
+    const nohist = (await rpc('enroll_student', { p_full_name: 'Typo Entry', p_mobile: '9812399995' })).student_id
+    await rpc('delete_student', { p_student_id: nohist }); await rpc('delete_student', { p_student_id: s1 })
+    const young = (await rpc('enroll_student', { p_full_name: 'Young Delete', p_mobile: '9812399996' })).student_id
+    await rpc('delete_student', { p_student_id: young })
+    await sup.query("update students set deleted_at = now() - interval '29 days' where id=$1", [young])      // not yet due
+    await sup.query("update students set deleted_at = now() - interval '31 days' where id = any($1)", [[nohist, s1]]) // due
+    const before = await sumNow()
+    const mems = (await sup.query('select count(*)::int n from memberships where student_id=$1', [s1])).rows[0].n
+    const pays = (await sup.query('select count(*)::int n from payments p join memberships m on m.id=p.membership_id where m.student_id=$1', [s1])).rows[0].n
+    const res = (await sup.query('select public._purge_deleted_students() r')).rows[0].r
+    eq([res.removed, res.anonymised], [1, 1], 'one removed, one anonymised')
+    eq((await sup.query('select count(*)::int n from students where id=$1', [nohist])).rows[0].n, 0, 'no-history student removed')
+    eq((await sup.query("select status from students where id=$1", [young])).rows[0].status, 'deleted', '29-day-old one is kept')
+    const a = (await sup.query('select status, full_name, mobile, gender, date_of_birth from students where id=$1', [s1])).rows[0]
+    eq([a.status, /^Deleted student [0-9A-F]{4}$/.test(a.full_name), a.mobile, a.gender, a.date_of_birth], ['purged', true, '9000000000', null, null], 'personal details erased')
+    eq((await sup.query('select count(*)::int n from memberships where student_id=$1', [s1])).rows[0].n, mems, 'memberships kept')
+    eq((await sup.query('select count(*)::int n from payments p join memberships m on m.id=p.membership_id where m.student_id=$1', [s1])).rows[0].n, pays, 'payments kept')
+    const after = await sumNow()
+    eq([after.revenue, after.cash_received, after.receivables, after.net], [before.revenue, before.cash_received, before.receivables, before.net], 'books identical before/after purge')
+    await rejects(rpc('restore_student', { p_student_id: s1 }), /permanently deleted/)
+    await rpc('restore_student', { p_student_id: young })
+    eq((await adm((c) => c.query('select public.purge_deleted_students() r'))).rows[0].r.removed, 0, 'admin-callable purge is safe to repeat')
+    await rejects(asUser(sup, outsiderId, (c) => c.query('select public.purge_deleted_students()')), /Not authorized/)
   })
 
   /* ---------------------------------------------------------------- arena */

@@ -7,7 +7,7 @@ import {
 } from '@/components/ui'
 import { INCOME_CATEGORIES, PAYMENT_METHODS } from '@/data/db'
 import { incomeRecords } from '@/services/accounting'
-import { deleteIncome, markIncomeReceived, saveIncome, useStore } from '@/services/store'
+import { deleteIncome, isStudentGone, markIncomeReceived, saveIncome, useStore } from '@/services/store'
 import { downloadCSV, formatDate, formatINR, todayISO } from '@/utils/format'
 import { usePageLoading } from '@/hooks/usePageLoading'
 
@@ -22,6 +22,7 @@ export default function IncomePage() {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('all')
   const [status, setStatus] = useState('all')
+  const [source, setSource] = useState('all')
   const [editing, setEditing] = useState(params.get('new') === '1' ? 'new' : null) // raw income entry | 'new'
   const [viewing, setViewing] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -33,6 +34,7 @@ export default function IncomePage() {
     return all
       .filter((x) => cat === 'all' || x.category === cat)
       .filter((x) => status === 'all' || x.status === status)
+      .filter((x) => source === 'all' || (source === 'deleted' ? x.kind === 'membership' && isStudentGone(x.student_id) : x.kind === source))
       .filter((x) => !t || [x.title, x.code, x.reference, x.description].some((s) => (s || '').toLowerCase().includes(t)))
   }, [all, q, cat, status])
   const tot = (k) => rows.reduce((t, x) => t + x[k], 0)
@@ -40,7 +42,7 @@ export default function IncomePage() {
 
   const columns = [
     { key: 'code', header: 'ID', sortable: true, render: (x) => <span className="font-medium">{x.code}</span> },
-    { key: 'title', header: 'Income', sortable: true, className: 'whitespace-normal', render: (x) => <div className="min-w-48"><p className="font-medium">{x.title}</p><p className="text-caption text-text-secondary">{x.category}</p></div> },
+    { key: 'title', header: 'Income', sortable: true, className: 'whitespace-normal', render: (x) => <div className="min-w-48"><p className="font-medium">{x.title}{x.kind === 'membership' && isStudentGone(x.student_id) && <span className="ml-2 rounded-full bg-danger-bg px-2 py-0.5 text-caption font-medium text-danger-text">Deleted student</span>}</p><p className="text-caption text-text-secondary">{x.category}</p></div> },
     { key: 'date', header: 'Date', sortable: true, render: (x) => formatDate(x.date) },
     { key: 'amount', header: 'Amount', sortable: true, align: 'right', render: (x) => <span className="font-semibold">{formatINR(x.amount)}</span> },
     { key: 'received', header: 'Received', align: 'right', render: (x) => formatINR(x.received) },
@@ -78,6 +80,7 @@ export default function IncomePage() {
       </div>
       <FilterBar>
         <SearchInput value={q} onChange={setQ} placeholder="Search title, ID or reference" />
+        <FilterSelect label="Source" value={source} onChange={setSource} options={[{ value: 'all', label: 'All sources' }, { value: 'membership', label: 'Student fees' }, { value: 'deleted', label: 'Deleted students only' }, { value: 'arena', label: 'Arena bookings' }, { value: 'manual', label: 'Other income' }]} />
         <FilterSelect label="Category" value={cat} onChange={setCat} options={[{ value: 'all', label: 'All categories' }, ...CATS.map((c) => ({ value: c, label: c }))]} />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: 'all', label: 'All statuses' }, { value: 'paid', label: 'Paid' }, { value: 'partial', label: 'Partial' }, { value: 'pending', label: 'Pending' }, { value: 'cancelled', label: 'Cancelled' }]} />
       </FilterBar>

@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArchiveRestore, IndianRupee, Pencil, Phone, Printer, RefreshCw, Trash2 } from 'lucide-react'
-import { Button, Card, DataTable, EmptyState, IconButton, PageHeader, StatusBadge } from '@/components/ui'
+import { Button, Card, DataTable, EmptyState, IconButton, InlineAlert, PageHeader, StatusBadge } from '@/components/ui'
 import { methodLabel, payments } from '@/data/db'
-import { enrichMembership, getStudent, membershipsOf, paymentLinkLabel, studentRow, useStore } from '@/services/store'
+import { enrichMembership, getStudent, membershipsOf, paymentLinkLabel, studentRow, trashDaysLeft, useStore } from '@/services/store'
 import { formatDate, formatDateTime, formatINR, initials } from '@/utils/format'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import MembershipDrawer from './MembershipDrawer'
 import CollectDrawer from '@/features/payments/CollectDrawer'
 import StudentRemoveDialog from './StudentRemoveDialog'
+import MembershipEditModal from './MembershipEditModal'
+import PaymentEditModal from '@/features/payments/PaymentEditModal'
 
 export default function StudentProfilePage() {
   const { id } = useParams()
@@ -18,6 +20,8 @@ export default function StudentProfilePage() {
   const [renew, setRenew] = useState(false)
   const [collect, setCollect] = useState(null)
   const [removing, setRemoving] = useState(false)
+  const [editPay, setEditPay] = useState(null)
+  const [editMem, setEditMem] = useState(null)
   const navigate = useNavigate()
 
   const row = useMemo(() => (student ? studentRow(student) : null), [student, v])
@@ -27,7 +31,6 @@ export default function StudentProfilePage() {
   if (!student) return <EmptyState title="Student not found" action={<Button as={Link} to="/students">Back to students</Button>} />
 
   const cur = row.current
-  const previous = ms.filter((m) => m.id !== cur?.id)
 
   return (
     <>
@@ -36,12 +39,12 @@ export default function StudentProfilePage() {
         back={{ to: '/students', label: 'Students' }}
         actions={
           <>
-            {student.status === 'archived' ? (
+            {student.status === 'deleted' ? (
               <Button icon={ArchiveRestore} onClick={() => setRemoving(true)}>Restore student</Button>
             ) : (
               <>
                 <Button variant="secondary" as={Link} to={`/students/${id}/edit`} icon={Pencil}>Edit</Button>
-                <Button variant="secondary" icon={Trash2} onClick={() => setRemoving(true)}>{membershipsOf(id).length ? 'Archive' : 'Delete'}</Button>
+                <Button variant="secondary" icon={Trash2} onClick={() => setRemoving(true)}>Delete</Button>
               </>
             )}
             {student.status === 'active' && row.outstanding > 0 && <Button variant="secondary" icon={IndianRupee} onClick={() => setCollect({ membershipId: row.unpaid_membership.id })}>Collect {formatINR(row.unpaid_membership.balance)}</Button>}
@@ -50,6 +53,11 @@ export default function StudentProfilePage() {
         }
       />
 
+      {student.status === 'deleted' && (
+        <InlineAlert tone="danger" title="This student is deleted" className="mb-6">
+          Their details will be erased permanently in {trashDaysLeft(student)} day(s). Payments below stay in your accounts. Use “Restore student” to bring them back.
+        </InlineAlert>
+      )}
       <div className="mb-6 grid gap-4 lg:grid-cols-[1fr_2fr]">
         <Card>
           <div className="flex items-center gap-3">
@@ -81,23 +89,26 @@ export default function StudentProfilePage() {
               { key: 'payment_method', header: 'Method', render: (p) => methodLabel(p.payment_method) },
               { key: 'amount', header: 'Amount', align: 'right', render: (p) => <span className="font-medium">{formatINR(p.amount)}</span> },
               { key: 'status', header: '', render: (p) => p.status !== 'completed' && <StatusBadge status={p.status} /> },
-              { key: 'a', header: '', align: 'right', render: (p) => <IconButton as={Link} to={`/payments/${p.id}/receipt`} icon={Printer} label="Receipt" size="sm" /> },
+              { key: 'a', header: '', align: 'right', render: (p) => <div className="flex justify-end gap-0.5">{p.status === 'completed' && student.status === 'active' && <IconButton icon={Pencil} label={`Correct payment ${p.receipt_number}`} size="sm" onClick={() => setEditPay(p)} />}<IconButton as={Link} to={`/payments/${p.id}/receipt`} icon={Printer} label="Receipt" size="sm" /></div> },
             ]} />
         </section>
         <section>
-          <h2 className="mb-3 text-h3">Previous memberships</h2>
-          <DataTable minWidth={520} paginate={false} rows={previous} empty={<EmptyState title="No previous memberships" />}
+          <h2 className="mb-3 text-h3">Memberships</h2>
+          <DataTable minWidth={520} paginate={false} rows={ms} empty={<EmptyState title="No memberships yet" />}
             columns={[
               { key: 'plan_name', header: 'Plan', render: (m) => <span className="font-medium">{m.plan_name}</span> },
               { key: 'period', header: 'Period', render: (m) => `${formatDate(m.start_date)} – ${formatDate(m.end_date)}` },
               { key: 'amount', header: 'Amount', align: 'right', render: (m) => formatINR(m.amount) },
-              { key: 'balance', header: 'Due', align: 'right', render: (m) => (m.balance > 0 ? <button onClick={() => setCollect({ membershipId: m.id })} className="font-medium text-danger-text hover:underline">{formatINR(m.balance)}</button> : '—') },
+              { key: 'balance', header: 'Due', align: 'right', render: (m) => (m.balance > 0 && student.status === 'active' ? <button onClick={() => setCollect({ membershipId: m.id })} className="font-medium text-danger-text hover:underline">{formatINR(m.balance)}</button> : m.balance > 0 ? formatINR(m.balance) : '—') },
+              { key: 'e', header: '', align: 'right', render: (m) => student.status === 'active' && <IconButton icon={Pencil} label={`Correct ${m.plan_name} membership`} size="sm" onClick={() => setEditMem(m)} /> },
             ]} />
         </section>
       </div>
 
       <MembershipDrawer key={renew ? 'r' : 'x'} open={renew} onClose={() => setRenew(false)} studentId={id} renew />
       <CollectDrawer target={collect} onClose={() => setCollect(null)} />
+      {editPay && <PaymentEditModal payment={editPay} onClose={() => setEditPay(null)} />}
+      {editMem && <MembershipEditModal membership={editMem} onClose={() => setEditMem(null)} />}
       <StudentRemoveDialog student={removing ? student : null} onClose={() => setRemoving(false)} onDone={(kind) => kind === 'deleted' && navigate('/students', { replace: true })} />
     </>
   )

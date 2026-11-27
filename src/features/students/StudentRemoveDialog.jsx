@@ -1,47 +1,37 @@
 import { useState } from 'react'
+import { addDays, parseISO } from 'date-fns'
 import { ConfirmDialog, useToast } from '@/components/ui'
-import { deleteStudent, membershipsOf, setStudentStatus } from '@/services/store'
+import { TODAY } from '@/data/db'
+import { deleteStudent, restoreStudent, studentRow, trashDaysLeft } from '@/services/store'
+import { formatDate, formatINR } from '@/utils/format'
 
 /**
- * One dialog for removing a student.
- *  - No memberships/payments  -> permanent DELETE (e.g. added by mistake).
- *  - Has history              -> ARCHIVE (hidden from lists, all payments and reports stay intact; can be restored).
- *  - Already archived         -> RESTORE.
- * `student` = the student row (null = closed). onDone(kind) runs after success: 'deleted' | 'archived' | 'restored'.
+ * Delete = move to the "Deleted" list for 30 days. Restore = bring back. Always asks first.
+ * `student` = the student (null = closed). onDone(kind) after success: 'deleted' | 'restored'.
  */
 export default function StudentRemoveDialog({ student, onClose, onDone }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   if (!student) return null
+  const restoring = student.status === 'deleted'
 
-  const hasHistory = membershipsOf(student.id).length > 0
-  const mode = student.status === 'archived' ? 'restore' : hasHistory ? 'archive' : 'delete'
-  const copy = {
-    delete: {
-      title: 'Delete this student permanently?',
-      message: `${student.full_name} has no membership or payment history, so they will be removed completely. This cannot be undone (the deletion is recorded in the audit log).`,
-      label: 'Delete permanently', tone: 'danger',
-    },
-    archive: {
-      title: 'Archive this student?',
-      message: `${student.full_name} has membership and payment history, which can never be deleted. Archiving hides them from the student list and pickers. All payments and reports stay exactly as they are, and you can restore them any time.`,
-      label: 'Archive student', tone: 'danger',
-    },
-    restore: {
-      title: 'Restore this student?',
-      message: `${student.full_name} will appear in the active student list again.`,
-      label: 'Restore student', tone: 'primary',
-    },
-  }[mode]
+  const row = studentRow(student)
+  const until = formatDate(addDays(TODAY, 30))
+  const money = row.total_paid > 0 || row.outstanding > 0
+    ? ` Their payment records (${formatINR(row.total_paid)} received${row.outstanding > 0 ? `, ${formatINR(row.outstanding)} still due` : ''}) stay in your accounts, marked as a deleted student, so your totals do not change.`
+    : ''
+  const message = restoring
+    ? `${student.full_name} will appear in your active student list again. They have ${trashDaysLeft(student)} day(s) left before permanent deletion.`
+    : `${student.full_name} will move to "Deleted" students. You can restore them any time until ${until}. After that their name, mobile number and other personal details are erased permanently.${money}`
 
   const run = async () => {
     setBusy(true)
     try {
-      if (mode === 'delete') await deleteStudent(student.id)
-      else await setStudentStatus(student.id, mode === 'archive' ? 'archived' : 'active')
-      toast.success({ delete: 'Student deleted.', archive: 'Student archived.', restore: 'Student restored.' }[mode])
+      if (restoring) await restoreStudent(student.id)
+      else await deleteStudent(student.id)
+      toast.success(restoring ? 'Student restored.' : `Student moved to Deleted. You can restore until ${until}.`)
       onClose()
-      onDone?.({ delete: 'deleted', archive: 'archived', restore: 'restored' }[mode])
+      onDone?.(restoring ? 'restored' : 'deleted')
     } catch (e) {
       toast.error(e.message)
     } finally {
@@ -49,5 +39,9 @@ export default function StudentRemoveDialog({ student, onClose, onDone }) {
     }
   }
 
-  return <ConfirmDialog open onClose={onClose} onConfirm={run} loading={busy} title={copy.title} message={copy.message} confirmLabel={copy.label} tone={copy.tone} />
+  return (
+    <ConfirmDialog open onClose={onClose} onConfirm={run} loading={busy}
+      title={restoring ? 'Restore this student?' : 'Delete this student?'} message={message}
+      confirmLabel={restoring ? 'Restore student' : 'Yes, delete'} tone={restoring ? 'primary' : 'danger'} />
+  )
 }
