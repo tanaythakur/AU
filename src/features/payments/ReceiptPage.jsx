@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Printer } from 'lucide-react'
 import { Button, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui'
 import { methodLabel } from '@/data/db'
+import Logo from '@/components/common/Logo'
 import { getBooking, getMembership, getPayment, getSettings, getStudent, payerName } from '@/services/store'
 import { formatDate, formatDateTime, formatHour, formatINR } from '@/utils/format'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -27,9 +28,12 @@ export default function ReceiptPage() {
         </>} />
       <Card className="mx-auto max-w-2xl print:max-w-none print:border-0 print:shadow-none">
         <div className="flex items-start justify-between border-b border-border pb-5">
-          <div>
-            <p className="text-h2 text-text-primary">{name}</p>
-            <p className="text-body-sm text-text-secondary">{[address, phone].filter(Boolean).join(' · ')}</p>
+          <div className="flex items-center gap-3">
+            <Logo className="size-14 shrink-0 object-contain" />
+            <div>
+              <p className="text-h2 text-text-primary">{name}</p>
+              <p className="text-body-sm text-text-secondary">{[address, phone].filter(Boolean).join(' · ')}</p>
+            </div>
           </div>
           <div className="text-right">
             <p className="text-caption uppercase tracking-wide text-text-secondary">Receipt no.</p>

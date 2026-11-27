@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { Calculator, ChartColumn, IndianRupee, LayoutDashboard, LogOut, Settings, Trophy, Users, X } from 'lucide-react'
 import { cn } from '@/utils/cn'
+import Logo from '@/components/common/Logo'
 import { initials } from '@/utils/format'
 import { BRAND } from '@/data/db'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -29,7 +30,7 @@ export default function Sidebar({ open, onClose }) {
         )}
       >
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5 md:justify-center md:px-0 lg:justify-start lg:px-5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-body-sm font-bold">CA</div>
+          <Logo on="dark" className="size-9 shrink-0 object-contain" />
           <div className="min-w-0 flex-1 md:hidden lg:block">
             <p className="truncate text-body-lg font-semibold leading-5">{BRAND.name}</p>
             <p className="truncate text-caption text-text-tertiary">{BRAND.tagline}</p>

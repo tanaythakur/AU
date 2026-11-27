@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Eye, EyeOff } from 'lucide-react'
 import { Button, FormField, InlineAlert, Input, useToast } from '@/components/ui'
 import { BRAND } from '@/data/db'
+import Logo from '@/components/common/Logo'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useAuth } from './AuthContext'
 
@@ -33,8 +34,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex size-12 items-center justify-center rounded-lg bg-sidebar text-body-lg font-bold text-white">CA</div>
-          <p className="text-body-lg font-semibold text-text-primary">{BRAND.name}</p>
+          <Logo variant="full" className="mb-3 h-52 w-auto" />
           <p className="text-body-sm text-text-secondary">{BRAND.tagline}</p>
         </div>
         <div className="rounded-lg border border-border bg-surface p-8 shadow-card">

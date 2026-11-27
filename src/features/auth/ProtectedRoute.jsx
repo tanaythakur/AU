@@ -4,9 +4,11 @@ import { LoaderCircle } from 'lucide-react'
 import { Button, ErrorState } from '@/components/ui'
 import { loadAll, useDataStatus } from '@/services/dataLoader'
 import { useAuth } from './AuthContext'
+import Logo from '@/components/common/Logo'
 
 const Spinner = ({ text }) => (
   <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-text-secondary" role="status">
+    <Logo className="h-16 w-auto" />
     <LoaderCircle className="animate-spin text-primary" size={28} />
     <p className="text-body">{text}</p>
   </div>
