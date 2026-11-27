@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Pencil, Plus } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { Button, Card, CardHeader, Checkbox, DataTable, FormField, Input, Modal, PageHeader, StatusBadge, useToast } from '@/components/ui'
 import { plans } from '@/data/db'
 import { getSettings, savePlan, updateSettings, useStore } from '@/services/store'
@@ -74,6 +74,33 @@ function AcademyForm() {
   )
 }
 
+/*
+ * Browsers autofill saved passwords into type="password" fields and ignore autocomplete="off", which would hand the
+ * current password to whoever is at the screen. A masked text field is left alone by password managers.
+ * Browsers that cannot mask a text field keep a normal password field (never show the characters).
+ */
+const canMask = typeof CSS !== 'undefined' && CSS.supports('-webkit-text-security', 'disc')
+const unfilled = canMask
+  ? { type: 'text', autoComplete: 'off', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, style: { WebkitTextSecurity: 'disc' } }
+  : { type: 'password', autoComplete: 'new-password' }
+
+/** Password box with an eye button. `noFill` is for the current password, which must never be autofilled. */
+function PasswordInput({ noFill, ...props }) {
+  const [show, setShow] = useState(false)
+  const kind = noFill
+    ? { ...unfilled, ...(canMask ? { style: { WebkitTextSecurity: show ? 'none' : 'disc' } } : show && { type: 'text' }) }
+    : { type: show ? 'text' : 'password', autoComplete: 'new-password' }
+  return (
+    <div className="relative">
+      <Input {...props} {...kind} className="pr-11" />
+      <button type="button" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow((v) => !v)}
+        className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2 text-text-tertiary hover:text-text-primary">
+        {show ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
+    </div>
+  )
+}
+
 function AdminForm() {
   const toast = useToast()
   const { user, updateName, changePassword } = useAuth()
@@ -102,14 +129,15 @@ function AdminForm() {
         <div className="sm:col-span-2"><Button type="submit" loading={profile.formState.isSubmitting}>Save name</Button></div>
       </form>
       <form className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={pw.handleSubmit(change)}>
+        <input type="text" name="username" autoComplete="username" value={user?.email || ''} readOnly hidden />
         <FormField label="Current password" required error={pw.formState.errors.current?.message} className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
-          <Input type="password" autoComplete="current-password" error={pw.formState.errors.current} {...pw.register('current', { required: 'Enter your current password' })} />
+          <PasswordInput noFill data-1p-ignore data-lpignore="true" error={pw.formState.errors.current} {...pw.register('current', { required: 'Enter your current password' })} />
         </FormField>
         <FormField label="New password" required error={pw.formState.errors.password?.message}>
-          <Input type="password" autoComplete="new-password" error={pw.formState.errors.password} {...pw.register('password', { required: 'Enter a new password', minLength: { value: 8, message: 'Use at least 8 characters' } })} />
+          <PasswordInput error={pw.formState.errors.password} {...pw.register('password', { required: 'Enter a new password', minLength: { value: 8, message: 'Use at least 8 characters' } })} />
         </FormField>
         <FormField label="Confirm password" required error={pw.formState.errors.confirm?.message}>
-          <Input type="password" autoComplete="new-password" error={pw.formState.errors.confirm} {...pw.register('confirm', { validate: (v) => v === pw.getValues('password') || 'Passwords do not match' })} />
+          <PasswordInput error={pw.formState.errors.confirm} {...pw.register('confirm', { validate: (v) => v === pw.getValues('password') || 'Passwords do not match' })} />
         </FormField>
         <div className="sm:col-span-2"><Button type="submit" variant="secondary" loading={pw.formState.isSubmitting}>Update password</Button></div>
       </form>
