@@ -61,9 +61,15 @@ try {
     const p = await sup.query('select role, email from public.profiles where id=$1', [adminId])
     eq(p.rows[0], { role: 'admin', email: ADMIN })
   })
-  await T('only ONE admin can exist', async () => {
+  await T('a second allow-listed email is also an admin; removing the profile revokes access', async () => {
     await sup.query("insert into public.admin_allowlist values ('second@academy.test')")
-    await rejects(sup.query("insert into auth.users (email) values ('second@academy.test')"), /profiles_single_admin|duplicate key/)
+    const id = (await sup.query("insert into auth.users (email) values ('second@academy.test') returning id")).rows[0].id
+    eq((await sup.query("select count(*)::int n from public.profiles where role = 'admin'")).rows[0].n, 2)
+    await asUser(sup, id, (c) => c.query("select public.enroll_student('Second Admin Student','9876500009')")) // rolled back
+    await sup.query('delete from public.profiles where id = $1', [id])
+    await rejects(asUser(sup, id, (c) => c.query("select public.enroll_student('X','9876500008')")), /Not authorized/)
+    await sup.query('delete from auth.users where id = $1', [id])
+    await sup.query("delete from public.admin_allowlist where email = 'second@academy.test'")
   })
   // an authenticated outsider: a valid login with no profile (e.g. created before the gate existed)
   await sup.query('alter table auth.users disable trigger a_guard_new_user, disable trigger b_handle_new_user')

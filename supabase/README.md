@@ -25,16 +25,19 @@ Each should finish with *Success. No rows returned*.
 5. `migrations/0005_storage.sql`          private bucket for expense bills
 6. `migrations/0006_student_delete.sql`   delete (or archive) a student
 7. `migrations/0007_corrections_and_trash.sql` correct payments/memberships (audited) + 30-day deleted-students trash
+8. `migrations/0008_multiple_admins.sql`  allow more than one admin
 
 (Or with the CLI: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`.)
 
 If a file fails, stop and send me the exact error message. Do not skip ahead.
 
-## 3. Create the one admin account
+## 3. Create the admin accounts
 
 Only emails on an allow-list can ever become users, so strangers cannot sign up even if the dashboard toggle is on.
 
-1. SQL Editor → run (use your real email, lower-case):
+Repeat these steps for each admin. Every admin has the same full access.
+
+1. SQL Editor → run (use the real email, lower-case):
    ```sql
    insert into public.admin_allowlist (email) values ('you@example.com');
    ```
@@ -84,7 +87,13 @@ add your membership plans there — there is no sample data any more.
 ## Operating notes
 
 * **Change the admin password:** Dashboard → Authentication → Users → the user → *Send password recovery* or set a new one.
-* **Replace the admin:** delete the old row in `public.profiles` and `public.admin_allowlist`, then repeat step 3.
+* **Add an admin:** repeat step 3.
+* **Remove an admin:** delete their row from **both** `public.profiles` and `public.admin_allowlist`
+  (removing only the allow-list entry does not take away access):
+  ```sql
+  delete from public.profiles where email = 'person@example.com';
+  delete from public.admin_allowlist where email = 'person@example.com';
+  ```
 * **Payments are never deleted or edited.** A refund is a status change with a date. Memberships are never edited;
   a renewal is a new row. The audit log cannot be changed from the app.
 * **Backups:** enable daily backups / Point-in-Time Recovery in the Supabase dashboard for real money data.

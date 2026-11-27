@@ -1,5 +1,5 @@
 -- READ-ONLY check of the live database. Paste into Supabase -> SQL Editor and Run. It changes nothing.
--- Generated from migrations 0001-0007. Every line should say OK / PASS; MISSING lists exactly what is not there.
+-- Matches migrations 0001-0008. Every line should say OK / PASS; MISSING lists exactly what is not there.
 with expected(kind, name) as (values
   ('table with RLS', 'admin_allowlist'),
   ('table with RLS', 'profiles'),
@@ -209,7 +209,6 @@ with expected(kind, name) as (values
   ('trigger', 'public.payments.audit_row'),
   ('index', 'admin_allowlist_pkey'),
   ('index', 'profiles_pkey'),
-  ('index', 'profiles_single_admin'),
   ('index', 'academy_settings_pkey'),
   ('index', 'membership_plans_pkey'),
   ('index', 'membership_plans_name_key'),
@@ -379,10 +378,13 @@ summary as (
 )
 select case when found = expected then 'OK' else 'MISSING' end as result, kind as check, found || ' of ' || expected as found, missing as details from summary
 union all
-select case when count(*) = 1 then 'PASS' else 'FAIL' end, 'exactly one admin profile', count(*)::text, '' from public.profiles where role = 'admin'
+select case when count(*) >= 1 then 'PASS' else 'FAIL' end, 'at least one admin profile', count(*)::text, '' from public.profiles where role = 'admin'
 union all
-select case when count(*) = 1 then 'PASS' else 'FAIL' end, 'admin email is on the allow-list', count(*)::text, ''
-  from public.profiles p join public.admin_allowlist a on lower(a.email) = lower(p.email) where p.role = 'admin'
+select case when count(*) = 0 then 'PASS' else 'FAIL' end, 'single-admin rule removed (0008)', count(*)::text, ''
+  from pg_indexes where schemaname = 'public' and indexname = 'profiles_single_admin'
+union all
+select case when count(*) = 0 then 'PASS' else 'FAIL' end, 'admins missing from the allow-list', count(*)::text, coalesce(string_agg(p.email, ', '), '')
+  from public.profiles p where p.role = 'admin' and not exists (select 1 from public.admin_allowlist a where a.email = lower(p.email))
 union all
 select case when count(*) = 0 then 'PASS' else 'FAIL' end, 'anon has no table privileges', count(*)::text, coalesce(string_agg(distinct table_name, ', '), '')
   from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'
