@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form'
 import { Pencil, Plus } from 'lucide-react'
 import { Button, Card, CardHeader, Checkbox, DataTable, FormField, Input, Modal, PageHeader, StatusBadge, useToast } from '@/components/ui'
 import { plans } from '@/data/db'
-import { supabase } from '@/lib/supabaseClient'
 import { getSettings, savePlan, updateSettings, useStore } from '@/services/store'
 import { formatINR } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -77,18 +76,35 @@ function AcademyForm() {
 
 function AdminForm() {
   const toast = useToast()
-  const { user } = useAuth()
+  const { user, updateName, changePassword } = useAuth()
+  const profile = useForm({ defaultValues: { name: user?.full_name || '' } })
+  const saveName = async ({ name }) => {
+    try {
+      await updateName(name)
+      toast.success('Name saved.')
+    } catch (e) { toast.error(e.message) }
+  }
   const pw = useForm()
-  const change = async ({ password }) => {
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) return toast.error(/same|different/i.test(error.message) ? 'Choose a password you have not used before.' : error.message)
-    toast.success('Password updated.')
-    pw.reset()
+  const change = async ({ current, password }) => {
+    try {
+      await changePassword(current, password)
+      toast.success('Password updated.')
+      pw.reset()
+    } catch (e) { toast.error(e.message) }
   }
   return (
     <Card>
       <CardHeader title="Admin account" description={user?.email} />
+      <form className="mb-5 grid gap-4 border-b border-border-light pb-5 sm:grid-cols-2" noValidate onSubmit={profile.handleSubmit(saveName)}>
+        <FormField label="Your name" required hint="Shown at the top of the app" error={profile.formState.errors.name?.message}>
+          <Input autoComplete="name" maxLength={60} error={profile.formState.errors.name} {...profile.register('name', { validate: (v) => !!v.trim() || 'Enter your name' })} />
+        </FormField>
+        <div className="sm:col-span-2"><Button type="submit" loading={profile.formState.isSubmitting}>Save name</Button></div>
+      </form>
       <form className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={pw.handleSubmit(change)}>
+        <FormField label="Current password" required error={pw.formState.errors.current?.message} className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
+          <Input type="password" autoComplete="current-password" error={pw.formState.errors.current} {...pw.register('current', { required: 'Enter your current password' })} />
+        </FormField>
         <FormField label="New password" required error={pw.formState.errors.password?.message}>
           <Input type="password" autoComplete="new-password" error={pw.formState.errors.password} {...pw.register('password', { required: 'Enter a new password', minLength: { value: 8, message: 'Use at least 8 characters' } })} />
         </FormField>

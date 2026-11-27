@@ -11,11 +11,23 @@ import { friendlyError, resetData } from '@/services/dataLoader'
 const AuthContext = createContext(null)
 const NOT_AUTHORIZED = 'This account is not authorized to use this application.'
 
+/**
+ * Name shown in the header and sidebar. Each admin sets their own in Settings (kept in their auth user metadata;
+ * display only, never used for permissions). Until then: a real profile name, else one made from the email.
+ */
+function displayName(authUser, profile) {
+  const own = String(authUser?.user_metadata?.full_name || '').trim()
+  if (own) return own
+  if (profile.full_name && profile.full_name !== 'Academy Admin') return profile.full_name
+  const words = String(profile.email || '').split('@')[0].replace(/\d+/g, ' ').split(/[._\s-]+/).filter(Boolean)
+  return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Academy Admin'
+}
+
 async function fetchAdmin(session) {
   const { data, error } = await supabase.from('profiles').select('id, email, full_name, role').eq('id', session.user.id).maybeSingle()
   if (error) throw error
   if (!data || data.role !== 'admin') return null
-  return { id: data.id, email: data.email, full_name: data.full_name || 'Academy Admin', role: data.role }
+  return { id: data.id, email: data.email, full_name: displayName(session.user, data), role: data.role }
 }
 
 export function AuthProvider({ children }) {
@@ -87,7 +99,30 @@ export function AuthProvider({ children }) {
     setState({ loading: false, user: null, notice: '' })
   }, [])
 
-  const value = useMemo(() => ({ ...state, signIn, signOut }), [state, signIn, signOut])
+  const updateName = useCallback(async (name) => {
+    const full_name = name.trim()
+    const { error } = await supabase.auth.updateUser({ data: { full_name } })
+    if (error) throw friendlyError(error)
+    setState((s) => (s.user ? { ...s, user: { ...s.user, full_name } } : s))
+  }, [])
+
+  /** The current password is checked first, so an unattended open session is not enough to take over the account. */
+  const email = state.user?.email
+  const changePassword = useCallback(async (current, next) => {
+    const check = await supabase.auth.signInWithPassword({ email, password: current })
+    if (check.error) {
+      if (check.error.status === 429 || /rate limit|too many/i.test(check.error.message)) throw new Error('Too many attempts. Please wait a minute and try again.')
+      if (/invalid login credentials/i.test(check.error.message)) throw new Error('Current password is not correct.')
+      throw friendlyError(check.error)
+    }
+    const { error } = await supabase.auth.updateUser({ password: next, current_password: current })
+    if (error) {
+      if (/same|different/i.test(error.message)) throw new Error('Choose a password you have not used before.')
+      throw friendlyError(error)
+    }
+  }, [email])
+
+  const value = useMemo(() => ({ ...state, signIn, signOut, updateName, changePassword }), [state, signIn, signOut, updateName, changePassword])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
