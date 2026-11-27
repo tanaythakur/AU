@@ -4,7 +4,7 @@ import { Skeleton } from './Feedback'
 
 export function Card({ className, padded = true, children, ...props }) {
   return (
-    <div className={cn('min-w-0 rounded-lg border border-border bg-surface shadow-card', padded && 'p-6', className)} {...props}>
+    <div className={cn('min-w-0 rounded-lg border border-border bg-surface shadow-card', padded && 'p-4 sm:p-6', className)} {...props}>
       {children}
     </div>
   )
@@ -36,11 +36,11 @@ export function StatCard({ label, value, icon: Icon, trend, trendGoodWhen = 'up'
   }[tone]
   const good = trend === undefined || trend === 0 ? null : (trend > 0) === (trendGoodWhen === 'up')
   return (
-    <Card className={cn(variant === 'compact' ? 'p-4' : 'p-6', className)}>
+    <Card className={cn(variant === 'compact' ? 'p-3 sm:p-4' : 'p-4 sm:p-6', className)}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-body font-medium text-text-secondary">{label}</p>
         {Icon && (
-          <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-md', iconTone)}>
+          <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-md sm:size-9', iconTone)}>
             <Icon size={18} />
           </span>
         )}
@@ -48,7 +48,7 @@ export function StatCard({ label, value, icon: Icon, trend, trendGoodWhen = 'up'
       {loading ? (
         <Skeleton className={cn('mt-3', variant === 'compact' ? 'h-8 w-20' : 'h-10 w-36')} />
       ) : (
-        <p className={cn('mt-2 text-text-primary', variant === 'compact' ? 'text-h1' : 'text-kpi')}>{value}</p>
+        <p className={cn('mt-1 break-words text-text-primary sm:mt-2', variant === 'compact' ? 'text-h2 sm:text-h1' : 'text-h1 sm:text-kpi')}>{value}</p>
       )}
       {(trend !== undefined || hint) && !loading && (
         <div className="mt-2 flex items-center gap-2 text-body-sm">
@@ -69,7 +69,7 @@ export function ChartCard({ title, description, action, children, loading, class
   return (
     <Card className={cn('flex flex-col', className)} style={{ minHeight: height + 90 }}>
       <CardHeader title={title} description={description} action={action} />
-      <div className="min-h-0 flex-1" style={{ height }}>
+      <div className="flex min-h-0 grow flex-col" style={{ height }}>
         {loading ? <Skeleton className="size-full" /> : children}
       </div>
     </Card>

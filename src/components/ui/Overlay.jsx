@@ -26,7 +26,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cn('relative flex max-h-[92vh] w-full flex-col rounded-t-lg bg-surface shadow-dropdown sm:rounded-lg', sizes[size])}
+        className={cn('relative flex max-h-[92dvh] w-full flex-col rounded-t-lg bg-surface shadow-dropdown sm:rounded-lg', sizes[size])}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div>
@@ -36,7 +36,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           <IconButton icon={X} label="Close" size="sm" onClick={onClose} />
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex flex-col-reverse gap-2 border-t border-border px-6 py-4 sm:flex-row sm:justify-end">{footer}</div>}
+        {footer && <div className="flex flex-col-reverse gap-2 border-t border-border px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">{footer}</div>}
       </div>
     </div>
   )
@@ -60,7 +60,7 @@ export function Drawer({ open, onClose, title, description, children, footer }) 
   return (
     <div className="fixed inset-0 z-50 flex justify-end print:hidden">
       <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
-      <aside role="dialog" aria-modal="true" aria-label={title} className="relative flex h-full w-full flex-col bg-surface shadow-dropdown sm:max-w-md">
+      <aside role="dialog" aria-modal="true" aria-label={title} className="relative flex h-dvh w-full flex-col bg-surface shadow-dropdown sm:max-w-md">
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-h3 text-text-primary">{title}</h2>
@@ -69,7 +69,7 @@ export function Drawer({ open, onClose, title, description, children, footer }) 
           <IconButton icon={X} label="Close" size="sm" onClick={onClose} />
         </div>
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">{children}</div>
-        {footer && <div className="flex gap-2 border-t border-border px-5 py-4">{footer}</div>}
+        {footer && <div className="flex gap-2 border-t border-border px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </aside>
     </div>
   )

@@ -42,13 +42,13 @@ export default function IncomePage() {
 
   const columns = [
     { key: 'code', header: 'ID', sortable: true, render: (x) => <span className="font-medium">{x.code}</span> },
-    { key: 'title', header: 'Income', sortable: true, className: 'whitespace-normal', render: (x) => <div className="min-w-48"><p className="font-medium">{x.title}{x.kind === 'membership' && isStudentGone(x.student_id) && <span className="ml-2 rounded-full bg-danger-bg px-2 py-0.5 text-caption font-medium text-danger-text">Deleted student</span>}</p><p className="text-caption text-text-secondary">{x.category}</p></div> },
+    { key: 'title', mobile: 'title', header: 'Income', sortable: true, className: 'whitespace-normal', render: (x) => <div className="min-w-48"><p className="font-medium">{x.title}{x.kind === 'membership' && isStudentGone(x.student_id) && <span className="ml-2 rounded-full bg-danger-bg px-2 py-0.5 text-caption font-medium text-danger-text">Deleted student</span>}</p><p className="text-caption text-text-secondary">{x.category}</p></div> },
     { key: 'date', header: 'Date', sortable: true, render: (x) => formatDate(x.date) },
     { key: 'amount', header: 'Amount', sortable: true, align: 'right', render: (x) => <span className="font-semibold">{formatINR(x.amount)}</span> },
     { key: 'received', header: 'Received', align: 'right', render: (x) => formatINR(x.received) },
     { key: 'balance', header: 'Pending', align: 'right', render: (x) => <span className={x.balance > 0 ? 'font-medium text-danger-text' : 'text-text-tertiary'}>{formatINR(x.balance)}</span> },
     { key: 'method', header: 'Method', render: (x) => methodName(x.method) },
-    { key: 'status', header: 'Status', render: (x) => <StatusBadge status={x.status} /> },
+    { key: 'status', mobile: 'aside', header: 'Status', render: (x) => <StatusBadge status={x.status} /> },
     {
       key: 'a', header: '', align: 'right',
       render: (x) => (
@@ -73,7 +73,7 @@ export default function IncomePage() {
           <Button icon={Plus} onClick={() => setEditing('new')}>Add Income</Button>
         </div>
       </div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard variant="compact" loading={loading} label="Total income" value={formatINR(tot('amount'))} icon={Coins} tone="primary" hint="In current filter" />
         <StatCard variant="compact" loading={loading} label="Received" value={formatINR(tot('received'))} icon={Wallet} tone="info" />
         <StatCard variant="compact" loading={loading} label="Pending" value={formatINR(tot('balance'))} icon={HandCoins} tone="warning" />

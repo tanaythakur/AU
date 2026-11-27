@@ -22,7 +22,7 @@ export default function LedgerPage() {
   const columns = [
     { key: 'date', header: 'Date', render: (x) => formatDate(x.date) },
     { key: 'tx', header: 'Transaction ID', render: (x) => <span className="font-medium">{x.tx}</span> },
-    { key: 'description', header: 'Description', className: 'whitespace-normal', render: (x) => <span className="min-w-56 inline-block">{x.description}</span> },
+    { key: 'description', mobile: 'title', header: 'Description', className: 'whitespace-normal', render: (x) => <span className="min-w-56 inline-block">{x.description}</span> },
     { key: 'income', header: 'Income', align: 'right', render: (x) => (x.income ? <span className="text-success-text">{formatINR(x.income)}</span> : <span className="text-text-tertiary">—</span>) },
     { key: 'expense', header: 'Expense', align: 'right', render: (x) => (x.expense ? <span className="text-danger-text">{formatINR(x.expense)}</span> : <span className="text-text-tertiary">—</span>) },
     { key: 'method', header: 'Method' },
@@ -32,7 +32,7 @@ export default function LedgerPage() {
   return (
     <>
       <p className="mb-6 max-w-2xl text-body text-text-secondary">Every settled money movement, oldest first. Pending bills and unpaid balances are not in the ledger until they are paid.</p>
-      <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard variant="compact" loading={loading} label="Opening balance" value={formatINR(led.opening)} icon={BookOpen} tone="neutral" hint="Before this period" />
         <StatCard variant="compact" loading={loading} label="Total income" value={formatINR(led.totalIn)} icon={ArrowDownToLine} tone="primary" />
         <StatCard variant="compact" loading={loading} label="Total expense" value={formatINR(led.totalOut)} icon={ArrowUpFromLine} tone="danger" hint="Incl. refunds" />

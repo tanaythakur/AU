@@ -59,7 +59,7 @@ export default function StudentsPage() {
   }
 
   const columns = [
-    { key: 'full_name', header: 'Student', sortable: true, render: (s) => <div><Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{s.full_name}</Link>{s.status === 'deleted' && <p className="text-caption text-danger-text">Deleted · erased for good in {trashDaysLeft(s)} day{trashDaysLeft(s) === 1 ? '' : 's'}</p>}</div> },
+    { key: 'full_name', mobile: 'title', header: 'Student', sortable: true, render: (s) => <div><Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{s.full_name}</Link>{s.status === 'deleted' && <p className="text-caption text-danger-text">Deleted · erased for good in {trashDaysLeft(s)} day{trashDaysLeft(s) === 1 ? '' : 's'}</p>}</div> },
     { key: 'mobile', header: 'Mobile' },
     { key: 'plan', header: 'Plan', render: (s) => s.current?.plan_name || <span className="text-text-tertiary">—</span> },
     {
@@ -74,7 +74,7 @@ export default function StudentsPage() {
       ),
     },
     {
-      key: 'pay_status', header: 'Payment', sortable: true,
+      key: 'pay_status', mobile: 'aside', header: 'Payment', sortable: true,
       render: (s) => s.pay_status === 'none' ? <span className="text-text-tertiary">—</span> : (
         <div><StatusBadge status={s.pay_status} />{s.outstanding > 0 && <p className="mt-0.5 text-caption text-text-secondary">{formatINR(s.outstanding)} due</p>}</div>
       ),

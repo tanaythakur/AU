@@ -45,12 +45,12 @@ export default function ArenaPage() {
   }
 
   const columns = [
-    { key: 'booking_date', header: 'Date & time', sortable: true, render: (b) => <div><p>{formatDate(b.booking_date)}</p><p className="text-caption text-text-secondary">{formatHour(b.start_hour)} – {formatHour(b.end_hour)} · {b.hours}h</p></div> },
-    { key: 'customer_name', header: 'Customer', sortable: true, render: (b) => <div><p className="font-medium">{b.customer_name}</p><p className="text-caption text-text-secondary">{b.mobile}</p></div> },
+    { key: 'booking_date', mobile: 'wide', header: 'Date & time', sortable: true, render: (b) => <div><p>{formatDate(b.booking_date)}</p><p className="text-caption text-text-secondary">{formatHour(b.start_hour)} – {formatHour(b.end_hour)} · {b.hours}h</p></div> },
+    { key: 'customer_name', mobile: 'title', header: 'Customer', sortable: true, render: (b) => <div><p className="font-medium">{b.customer_name}</p><p className="text-caption text-text-secondary">{b.mobile}</p></div> },
     { key: 'total_amount', header: 'Total', sortable: true, align: 'right', render: (b) => formatINR(b.total_amount) },
     { key: 'paid', header: 'Paid', align: 'right', render: (b) => formatINR(b.paid) },
     { key: 'balance', header: 'Balance', sortable: true, align: 'right', render: (b) => <span className={b.balance > 0 ? 'font-semibold text-danger-text' : 'text-text-secondary'}>{formatINR(b.balance)}</span> },
-    { key: 'pay_status', header: 'Status', render: (b) => <StatusBadge status={b.pay_status} /> },
+    { key: 'pay_status', mobile: 'aside', header: 'Status', render: (b) => <StatusBadge status={b.pay_status} /> },
     {
       key: 'a', header: '', align: 'right',
       render: (b) => (
@@ -75,7 +75,7 @@ export default function ArenaPage() {
           </>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard variant="compact" loading={loading} label="Bookings" value={totals.count} icon={Trophy} />
         <StatCard variant="compact" loading={loading} label="Total booked" value={formatINR(totals.booked)} tone="info" icon={IndianRupee} />
         <StatCard variant="compact" loading={loading} label="Received" value={formatINR(totals.paid)} tone="primary" icon={IndianRupee} />

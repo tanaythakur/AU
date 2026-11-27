@@ -58,11 +58,11 @@ export default function AccountsLayout() {
           </>
         }
       />
-      <nav aria-label="Accounts sections" className="mb-6 overflow-x-auto border-b border-border">
-        <div className="flex min-w-max gap-6">
+      <nav aria-label="Accounts sections" className="mb-6 sm:overflow-x-auto sm:border-b sm:border-border">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:min-w-max sm:gap-6">
           {TABS.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end}
-              className={({ isActive }) => cn('-mb-px border-b-2 pb-3 pt-1 text-body font-medium transition-colors', isActive ? 'border-primary text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary')}>
+              className={({ isActive }) => cn('flex items-center justify-center rounded-md border px-2 py-2 text-center text-body-sm font-medium transition-colors sm:-mb-px sm:block sm:rounded-none sm:border-0 sm:border-b-2 sm:px-0 sm:pb-3 sm:pt-1 sm:text-body', isActive ? 'border-primary bg-success-bg text-success-text sm:bg-transparent sm:text-text-primary' : 'border-border-heavy bg-surface text-text-secondary hover:text-text-primary sm:border-transparent sm:bg-transparent')}>
               {t.label}
             </NavLink>
           ))}

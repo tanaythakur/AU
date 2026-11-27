@@ -7,7 +7,7 @@ const variants = {
   danger: 'bg-danger text-white border-transparent shadow-sm hover:bg-red-600',
   ghost: 'bg-transparent text-text-secondary border-transparent hover:bg-border-light hover:text-text-primary',
 }
-const sizes = { md: 'h-10 px-4 text-body', sm: 'h-8 px-3 text-body-sm', lg: 'h-11 px-5 text-body-lg' }
+const sizes = { md: 'h-10 px-4 text-body', sm: 'h-10 px-3 text-body-sm sm:h-8', lg: 'h-11 px-5 text-body-lg' }
 
 export function Button({ variant = 'primary', size = 'md', loading, icon: Icon, as: Comp = 'button', className, children, disabled, ...props }) {
   const extra = Comp === 'button' ? { type: props.type || 'button', disabled: disabled || loading } : {}
@@ -37,7 +37,7 @@ export function IconButton({ icon: Icon, label, as: Comp = 'button', className, 
       title={label}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-border-light hover:text-text-primary',
-        size === 'sm' ? 'size-8' : 'size-9',
+        size === 'sm' ? 'size-10 sm:size-8' : 'size-10 sm:size-9',
         className,
       )}
       {...props}

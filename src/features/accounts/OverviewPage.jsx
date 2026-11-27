@@ -28,7 +28,7 @@ export default function OverviewPage() {
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="stat-grid mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard variant="compact" loading={loading} label="Total revenue" value={formatINR(s.revenue)} icon={Coins} tone="primary" hint="Billed in period (accrual)" />
         <StatCard variant="compact" loading={loading} label="Total expenses" value={formatINR(s.totalExpenses)} icon={Receipt} tone="danger" hint="Incurred in period" />
         <StatCard variant="compact" loading={loading} label="Gross profit" value={formatINR(s.gross)} icon={TrendingUp} tone="info" hint="Revenue − cost of goods" />

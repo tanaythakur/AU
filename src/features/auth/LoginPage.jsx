@@ -34,7 +34,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-[400px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <Logo variant="full" className="mb-3 h-52 w-auto" />
+          <Logo variant="full" className="mb-3 h-40 w-auto sm:h-52" />
           <p className="text-body-sm text-text-secondary">{BRAND.tagline}</p>
         </div>
         <div className="rounded-lg border border-border bg-surface p-8 shadow-card">

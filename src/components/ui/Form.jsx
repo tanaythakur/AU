@@ -94,7 +94,7 @@ export function FormSection({ title, description, children, columns = 2 }) {
 
 export function SearchInput({ value, onChange, placeholder = 'Search…', className }) {
   return (
-    <div className={cn('relative w-full sm:w-72', className)}>
+    <div className={cn('relative col-span-2 w-full sm:w-72', className)}>
       <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
       <input
         value={value}

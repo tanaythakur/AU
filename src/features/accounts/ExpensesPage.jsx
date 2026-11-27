@@ -41,11 +41,11 @@ export default function ExpensesPage() {
 
   const columns = [
     { key: 'code', header: 'ID', sortable: true, render: (e) => <span className="font-medium">{e.code}</span> },
-    { key: 'name', header: 'Expense', sortable: true, className: 'whitespace-normal', render: (e) => <div className="min-w-44"><p className="font-medium">{e.name}</p><p className="text-caption text-text-secondary">{e.category}{e.vendor ? ` · ${e.vendor}` : ''}</p></div> },
+    { key: 'name', mobile: 'title', header: 'Expense', sortable: true, className: 'whitespace-normal', render: (e) => <div className="min-w-44"><p className="font-medium">{e.name}</p><p className="text-caption text-text-secondary">{e.category}{e.vendor ? ` · ${e.vendor}` : ''}</p></div> },
     { key: 'expense_date', header: 'Date', sortable: true, render: (e) => formatDate(e.expense_date) },
-    { key: 'amount', header: 'Amount', sortable: true, align: 'right', render: (e) => <span className="font-semibold">{formatINR(e.amount)}</span> },
+    { key: 'amount', mobile: 'aside', header: 'Amount', sortable: true, align: 'right', render: (e) => <span className="font-semibold">{formatINR(e.amount)}</span> },
     { key: 'payment_method', header: 'Method', render: (e) => methodName(e.payment_method) },
-    { key: 'status', header: 'Status', render: (e) => <StatusBadge status={e.status} /> },
+    { key: 'status', mobile: 'aside', header: 'Status', render: (e) => <StatusBadge status={e.status} /> },
     { key: 'attachment', header: 'Bill', render: (e) => (e.attachment ? <Paperclip size={15} className="text-info-text" aria-label="Has attachment" /> : <span className="text-text-tertiary">—</span>) },
     {
       key: 'a', header: '', align: 'right',
@@ -69,7 +69,7 @@ export default function ExpensesPage() {
           <Button icon={Plus} onClick={() => setEditing('new')}>Add Expense</Button>
         </div>
       </div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard variant="compact" loading={loading} label="Total expenses" value={formatINR(total)} icon={Banknote} tone="danger" hint="In current filter" />
         <StatCard variant="compact" loading={loading} label="Paid" value={formatINR(total - pending)} icon={Receipt} tone="neutral" />
         <StatCard variant="compact" loading={loading} label="Pending payables" value={formatINR(pending)} icon={HandCoins} tone="warning" />

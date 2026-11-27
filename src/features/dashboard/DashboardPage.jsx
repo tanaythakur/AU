@@ -48,7 +48,7 @@ export default function DashboardPage() {
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard loading={loading} label="Active students" value={d.activeCount} icon={Users} tone="primary" variant="compact" hint="With a running membership" />
         <StatCard loading={loading} label="New admissions" value={d.admissions} icon={GraduationCap} tone="info" variant="compact" hint="This month" />
         <StatCard loading={loading} label="Expiring soon" value={d.expiring.length} icon={CalendarClock} tone="warning" variant="compact" hint="Within 7 days" />

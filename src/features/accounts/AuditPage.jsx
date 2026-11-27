@@ -18,12 +18,12 @@ export default function AuditPage() {
 
   const columns = [
     { key: 'at', header: 'When', render: (a) => formatDateTime(a.at) },
-    { key: 'actor', header: 'By' },
+    { key: 'actor', header: 'By', mobile: 'wide' },
     { key: 'entity', header: 'Record', render: (a) => <div><p className="font-medium capitalize">{a.entity}</p><p className="text-caption text-text-secondary">{a.code}</p></div> },
-    { key: 'action', header: 'Action', render: (a) => <Badge tone={TONE[a.action]} className="capitalize">{a.action}</Badge> },
-    { key: 'summary', header: 'What happened', className: 'whitespace-normal', render: (a) => <span className="inline-block min-w-48">{a.summary}</span> },
+    { key: 'action', mobile: 'aside', header: 'Action', render: (a) => <Badge tone={TONE[a.action]} className="capitalize">{a.action}</Badge> },
+    { key: 'summary', mobile: 'title', header: 'What happened', className: 'whitespace-normal', render: (a) => <span className="inline-block min-w-48">{a.summary}</span> },
     {
-      key: 'changes', header: 'Before → after', className: 'whitespace-normal',
+      key: 'changes', mobile: 'wide', header: 'Before → after', className: 'whitespace-normal',
       render: (a) => (a.changes && a.action !== 'delete'
         ? <ul className="min-w-48 text-caption text-text-secondary">{Object.entries(a.changes).map(([k, [b, n]]) => <li key={k}><b className="text-text-primary">{k}</b>: {String(b) || '—'} → {String(n) || '—'}</li>)}</ul>
         : <span className="text-text-tertiary">—</span>),

@@ -44,18 +44,18 @@ export default function PaymentsPage() {
   const columns = [
     { key: 'payment_date', header: 'Date', sortable: true, render: (p) => formatDateTime(p.payment_date) },
     {
-      key: 'payer', header: 'Person', sortable: true,
+      key: 'payer', mobile: 'title', header: 'Person', sortable: true,
       render: (p) => (
         <Link to={p.student_id ? `/students/${p.student_id}` : '/arena'} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{p.payer}</Link>
       ),
     },
     { key: 'type', header: 'Type', render: (p) => <div><p>{p.type}</p><p className="max-w-52 truncate text-caption text-text-secondary">{p.link}</p></div> },
-    { key: 'amount', header: 'Amount', sortable: true, align: 'right', render: (p) => <span className="font-semibold">{formatINR(p.amount)}</span> },
+    { key: 'amount', mobile: 'aside', header: 'Amount', sortable: true, align: 'right', render: (p) => <span className="font-semibold">{formatINR(p.amount)}</span> },
     { key: 'payment_method', header: 'Method', render: (p) => methodLabel(p.payment_method) },
-    { key: 'status', header: 'Status', render: (p) => <StatusBadge status={p.status} /> },
+    { key: 'status', mobile: 'aside', header: 'Status', render: (p) => <StatusBadge status={p.status} /> },
     { key: 'reference', header: 'Reference', render: (p) => <span className="text-text-secondary">{p.reference_number || p.receipt_number}</span> },
     {
-      key: 'actions', header: '', align: 'right', width: 56,
+      key: 'actions', mobile: 'actions', header: '', align: 'right', width: 56,
       render: (p) => (
         <div onClick={(e) => e.stopPropagation()}>
           <DropdownMenu
@@ -78,7 +78,7 @@ export default function PaymentsPage() {
         description="Transaction history. New payments are collected from Students and Arena."
         actions={<Button variant="secondary" icon={Download} onClick={() => downloadCSV('payments.csv', rows.map((p) => ({ receipt: p.receipt_number, date: p.payment_date, person: p.payer, type: p.type, related_to: p.link, amount: p.amount, method: methodLabel(p.payment_method), reference: p.reference_number, status: p.status })))}>Export</Button>}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard variant="compact" label="Collected" value={formatINR(sum('completed'))} icon={IndianRupee} tone="primary" loading={loading} hint="Completed payments in filter" />
         <StatCard variant="compact" label="Refunded" value={formatINR(sum('refunded'))} tone="neutral" icon={RotateCcw} loading={loading} hint="Excluded from collections" />
         <StatCard variant="compact" label="Transactions" value={rows.length} tone="info" icon={IndianRupee} loading={loading} />

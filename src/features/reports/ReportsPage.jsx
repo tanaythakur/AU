@@ -34,7 +34,7 @@ export default function ReportsPage() {
 
       {tab === 'financial' && (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-3">
+          <div className="stat-grid mb-6 grid gap-4 sm:grid-cols-3">
             <StatCard variant="compact" label="Cash collected" value={formatINR(t.collected)} icon={IndianRupee} tone="primary" />
             <StatCard variant="compact" label="Expenses" value={formatINR(t.spent)} icon={TrendingDown} tone="danger" />
             <StatCard variant="compact" label="Operating cash surplus" value={formatINR(t.surplus)} icon={PiggyBank} tone={t.surplus >= 0 ? 'primary' : 'danger'} hint="Collected − expenses" />
@@ -88,9 +88,9 @@ export default function ReportsPage() {
           <DataTable rows={list} minWidth={620} pageSize={8} empty={<EmptyState title="No expenses" />}
             columns={[
               { key: 'expense_date', header: 'Date', render: (e) => formatDate(e.expense_date) },
-              { key: 'name', header: 'Expense', render: (e) => <span className="font-medium">{e.name}</span> },
-              { key: 'reason', header: 'Reason', className: 'whitespace-normal', render: (e) => <span className="text-text-secondary">{e.reason || '—'}</span> },
-              { key: 'amount', header: 'Amount', align: 'right', render: (e) => formatINR(e.amount) },
+              { key: 'name', mobile: 'title', header: 'Expense', render: (e) => <span className="font-medium">{e.name}</span> },
+              { key: 'reason', mobile: 'wide', header: 'Reason', className: 'whitespace-normal', render: (e) => <span className="text-text-secondary">{e.reason || '—'}</span> },
+              { key: 'amount', mobile: 'aside', header: 'Amount', align: 'right', render: (e) => formatINR(e.amount) },
             ]} />
         </>
       )}

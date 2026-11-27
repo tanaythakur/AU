@@ -23,10 +23,10 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+        <nav aria-label="Settings sections" className="grid grid-cols-3 gap-1 sm:flex lg:flex-col">
           {SECTIONS.map((s) => (
             <button key={s.key} onClick={() => setSection(s.key)}
-              className={cn('whitespace-nowrap rounded-md px-3 py-2 text-left text-body font-medium transition-colors',
+              className={cn('rounded-md px-2 py-2 text-center text-body-sm font-medium transition-colors sm:whitespace-nowrap sm:px-3 sm:text-left sm:text-body',
                 section === s.key ? 'bg-success-bg text-success-text' : 'text-text-secondary hover:bg-border-light hover:text-text-primary')}>
               {s.label}
             </button>
@@ -121,7 +121,7 @@ function PlansSection() {
     { key: 'name', header: 'Plan', render: (p) => <span className="font-medium">{p.name}</span> },
     { key: 'duration_months', header: 'Duration', render: (p) => `${p.duration_months} month${p.duration_months > 1 ? 's' : ''}` },
     { key: 'standard_price', header: 'Price', align: 'right', render: (p) => formatINR(p.standard_price) },
-    { key: 'is_active', header: 'Status', render: (p) => <StatusBadge status={p.is_active ? 'active' : 'inactive'} /> },
+    { key: 'is_active', mobile: 'aside', header: 'Status', render: (p) => <StatusBadge status={p.is_active ? 'active' : 'inactive'} /> },
     { key: 'a', header: '', align: 'right', render: (p) => <Button size="sm" variant="secondary" icon={Pencil} onClick={() => open(p)}>Edit</Button> },
   ]
   return (

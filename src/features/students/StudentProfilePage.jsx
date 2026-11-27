@@ -70,7 +70,7 @@ export default function StudentProfilePage() {
           </div>
         </Card>
         <Card>
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Fact label="Current membership">{cur ? <><p className="font-semibold">{cur.plan_name}</p><StatusBadge status={cur.status} className="mt-1" /></> : <span className="text-text-secondary">None</span>}</Fact>
             <Fact label="Expires">{cur ? <><p className="font-semibold">{formatDate(cur.end_date)}</p><p className="text-caption text-text-secondary">{cur.status === 'expired' ? 'Expired' : `${cur.days_left} days left`}</p></> : '—'}</Fact>
             <Fact label="Total paid"><p className="text-h3">{formatINR(row.total_paid)}</p></Fact>
@@ -80,27 +80,27 @@ export default function StudentProfilePage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 text-h3">Payment history</h2>
           <DataTable minWidth={520} paginate={false} rows={pays} empty={<EmptyState title="No payments yet" />}
             columns={[
               { key: 'payment_date', header: 'Date', render: (p) => formatDateTime(p.payment_date) },
-              { key: 'for', header: 'For', render: (p) => paymentLinkLabel(p) },
+              { key: 'for', mobile: 'title', header: 'For', render: (p) => paymentLinkLabel(p) },
               { key: 'payment_method', header: 'Method', render: (p) => methodLabel(p.payment_method) },
-              { key: 'amount', header: 'Amount', align: 'right', render: (p) => <span className="font-medium">{formatINR(p.amount)}</span> },
-              { key: 'status', header: '', render: (p) => p.status !== 'completed' && <StatusBadge status={p.status} /> },
-              { key: 'a', header: '', align: 'right', render: (p) => <div className="flex justify-end gap-0.5">{p.status === 'completed' && student.status === 'active' && <IconButton icon={Pencil} label={`Correct payment ${p.receipt_number}`} size="sm" onClick={() => setEditPay(p)} />}<IconButton as={Link} to={`/payments/${p.id}/receipt`} icon={Printer} label="Receipt" size="sm" /></div> },
+              { key: 'amount', mobile: 'aside', header: 'Amount', align: 'right', render: (p) => <span className="font-medium">{formatINR(p.amount)}</span> },
+              { key: 'status', mobile: 'aside', header: '', render: (p) => p.status !== 'completed' && <StatusBadge status={p.status} /> },
+              { key: 'a', mobile: 'actions', header: '', align: 'right', render: (p) => <div className="flex justify-end gap-0.5">{p.status === 'completed' && student.status === 'active' && <IconButton icon={Pencil} label={`Correct payment ${p.receipt_number}`} size="sm" onClick={() => setEditPay(p)} />}<IconButton as={Link} to={`/payments/${p.id}/receipt`} icon={Printer} label="Receipt" size="sm" /></div> },
             ]} />
         </section>
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 text-h3">Memberships</h2>
           <DataTable minWidth={520} paginate={false} rows={ms} empty={<EmptyState title="No memberships yet" />}
             columns={[
-              { key: 'plan_name', header: 'Plan', render: (m) => <span className="font-medium">{m.plan_name}</span> },
-              { key: 'period', header: 'Period', render: (m) => `${formatDate(m.start_date)} – ${formatDate(m.end_date)}` },
-              { key: 'amount', header: 'Amount', align: 'right', render: (m) => formatINR(m.amount) },
+              { key: 'plan_name', mobile: 'title', header: 'Plan', render: (m) => <span className="font-medium">{m.plan_name}</span> },
+              { key: 'period', mobile: 'wide', header: 'Period', render: (m) => `${formatDate(m.start_date)} – ${formatDate(m.end_date)}` },
+              { key: 'amount', mobile: 'aside', header: 'Amount', align: 'right', render: (m) => formatINR(m.amount) },
               { key: 'balance', header: 'Due', align: 'right', render: (m) => (m.balance > 0 && student.status === 'active' ? <button onClick={() => setCollect({ membershipId: m.id })} className="font-medium text-danger-text hover:underline">{formatINR(m.balance)}</button> : m.balance > 0 ? formatINR(m.balance) : '—') },
-              { key: 'e', header: '', align: 'right', render: (m) => student.status === 'active' && <IconButton icon={Pencil} label={`Correct ${m.plan_name} membership`} size="sm" onClick={() => setEditMem(m)} /> },
+              { key: 'e', mobile: 'actions', header: '', align: 'right', render: (m) => student.status === 'active' && <IconButton icon={Pencil} label={`Correct ${m.plan_name} membership`} size="sm" onClick={() => setEditMem(m)} /> },
             ]} />
         </section>
       </div>
