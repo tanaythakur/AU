@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { Button, Card, CardHeader, Checkbox, DataTable, FormField, Input, Modal, PageHeader, Select, StatusBadge, useToast } from '@/components/ui'
 import { AGE_GROUPS, DURATIONS, durationLabel, plans } from '@/data/db'
-import { getSettings, savePlan, updateSettings, useStore } from '@/services/store'
+import { earlyBirdUsed, getSettings, savePlan, updateEarlyBird, updateSettings, useStore } from '@/services/store'
 import { formatINR } from '@/utils/format'
 import { cn } from '@/utils/cn'
 import { useAuth } from '@/features/auth/AuthContext'
@@ -145,13 +145,51 @@ function AdminForm() {
   )
 }
 
+function EarlyBirdSwitch() {
+  useStore()
+  const toast = useToast()
+  const { early_bird_on: on, early_bird_limit: limit } = getSettings()
+  const [seats, setSeats] = useState(String(limit))
+  const [saving, setSaving] = useState(false)
+  const used = earlyBirdUsed()
+  const save = async (nextOn) => {
+    const n = Number(seats)
+    if (!Number.isInteger(n) || n < 0) return toast.error('Enter the number of seats.')
+    setSaving(true)
+    try {
+      await updateEarlyBird(nextOn, n)
+      toast.success(nextOn ? 'Early Bird offer is on.' : 'Early Bird offer is off.')
+    } catch (e) { toast.error(e.message) } finally { setSaving(false) }
+  }
+  return (
+    <Card className="mb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-body-lg font-semibold">Early Bird offer: {!on ? 'Off' : used >= limit ? 'Full' : 'On'}</h3>
+          <p className="text-body-sm text-text-secondary">{used} of {limit} seats used. Students see Early Bird plans until the seats fill up.</p>
+        </div>
+        <div className="flex items-end gap-2">
+          <FormField label="Seats" className="w-24"><Input type="number" min="0" value={seats} onChange={(e) => setSeats(e.target.value)} /></FormField>
+          {Number(seats) !== limit && <Button variant="secondary" loading={saving} onClick={() => save(on)}>Save seats</Button>}
+          <button
+            type="button" role="switch" aria-checked={on} aria-label="Early Bird offer" disabled={saving} onClick={() => save(!on)}
+            className={cn('mb-2 h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors disabled:opacity-50', on ? 'bg-primary' : 'bg-border-heavy')}
+          >
+            <span className={cn('block size-5 rounded-full bg-surface shadow-sm transition-transform', on && 'translate-x-5')} />
+          </button>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function PlansSection() {
   useStore()
   const toast = useToast()
   const [editing, setEditing] = useState(null) // plan | 'new'
   const { register, handleSubmit, reset, formState: { errors } } = useForm()
   const open = (p) => {
-    reset(p === 'new' ? { name: '', duration_months: '', standard_price: '', description: '', is_active: true, age_group: '' } : { ...p, name: p.plain_name })
+    reset(p === 'new' ? { name: '', duration_months: '', standard_price: '', description: '', is_active: true, age_group: '', is_early_bird: false } : { ...p, name: p.plain_name })
     setEditing(p)
   }
   const save = async (d) => {
@@ -162,7 +200,7 @@ function PlansSection() {
     } catch (e) { toast.error(e.message) }
   }
   const cols = [
-    { key: 'name', header: 'Plan', render: (p) => <span className="font-medium">{p.name}</span> },
+    { key: 'name', header: 'Plan', render: (p) => <span className="font-medium">{p.name}{p.is_early_bird && <span className="ml-2 text-caption text-warning-text">Early Bird</span>}</span> },
     { key: 'age_group', header: 'Age group', render: (p) => p.age_group || '—' },
     { key: 'duration_months', header: 'Duration', render: (p) => `${p.duration_months} month${p.duration_months > 1 ? 's' : ''}` },
     { key: 'standard_price', header: 'Price', align: 'right', render: (p) => formatINR(p.standard_price) },
@@ -175,6 +213,7 @@ function PlansSection() {
         <div><h2 className="text-h3">Membership plans</h2><p className="text-body-sm text-text-secondary">Price changes apply to future memberships only. Past memberships keep their price.</p></div>
         <Button icon={Plus} onClick={() => open('new')}>Add Plan</Button>
       </div>
+      <EarlyBirdSwitch />
       <DataTable columns={cols} rows={plans} paginate={false} minWidth={560} />
       <Modal open={!!editing} onClose={() => setEditing(null)} size="sm" title={editing === 'new' ? 'Add plan' : 'Edit plan'}
         footer={<><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={handleSubmit(save)}>Save plan</Button></>}>
@@ -192,6 +231,7 @@ function PlansSection() {
             </FormField>
             <FormField label="Price (₹)" required error={errors.standard_price?.message}><Input type="number" min="0" error={errors.standard_price} {...register('standard_price', { required: 'Required' })} /></FormField>
           </div>
+          <Checkbox label="Early Bird plan" hint="Shown only while the Early Bird offer is on and seats are left." {...register('is_early_bird')} />
           <Checkbox label="Plan is active" {...register('is_active')} />
           <button type="submit" className="hidden" />
         </form>

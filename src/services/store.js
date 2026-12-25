@@ -13,7 +13,7 @@ import {
   TODAY, bookings, durationLabel, daysLeft, expenses, incomeEntries, iso, membershipStatus, memberships, payments, plans, students,
 } from '@/data/db'
 import { incomeRecords, totalsFor as accountingTotals } from './accounting'
-import { auditLog, friendlyError, getSettings, isAuthFailure, refresh, useStore } from './dataLoader'
+import { auditLog, friendlyError, getSettings, isAuthFailure, refresh, registrationRequests, useStore } from './dataLoader'
 
 export { auditLog, getSettings, useStore }
 export const totalsFor = accountingTotals
@@ -287,10 +287,23 @@ export async function deleteIncome(id) {
 
 /* ---- plans & settings ---- */
 export async function savePlan(data, id) {
-  const row = { name: data.name.trim() || durationLabel(data.duration_months), duration_months: Number(data.duration_months), price: Number(data.standard_price), description: data.description || '', is_active: !!data.is_active, age_group: (data.age_group || '').trim() }
+  const row = { name: data.name.trim() || `${data.is_early_bird ? 'Early Bird ' : ''}${durationLabel(data.duration_months)}`, duration_months: Number(data.duration_months), price: Number(data.standard_price), description: data.description || '', is_active: !!data.is_active, age_group: (data.age_group || '').trim(), is_early_bird: !!data.is_early_bird }
   await run(id ? supabase.from('membership_plans').update(row).eq('id', id) : supabase.from('membership_plans').insert(row))
   await refresh('plans', 'audit')
 }
+/** Seats taken in the Early Bird offer (same rule as the database, which enforces it). */
+export const earlyBirdUsed = () => {
+  const early = new Set(plans.filter((p) => p.is_early_bird).map((p) => p.id))
+  return new Set([
+    ...memberships.filter((m) => early.has(m.plan_id)),
+    ...registrationRequests.filter((r) => early.has(r.plan_id) && r.status !== 'rejected'),
+  ].map((x) => x.student_id)).size
+}
+export async function updateEarlyBird(on, limit) {
+  await run(supabase.from('academy_settings').update({ early_bird_on: on, early_bird_limit: limit }).eq('id', true))
+  await refresh('settings', 'audit')
+}
+
 export async function updateSettings(patch) {
   await run(supabase.from('academy_settings').update({
     name: patch.name, phone: patch.phone || '', address: patch.address || '', upi_id: (patch.upi_id || '').trim(),

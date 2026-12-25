@@ -21,9 +21,10 @@ const hourOf = (t) => Number(String(t).slice(0, 2)) // '06:00:00' -> 6, '24:00:0
 export const mapSettings = (r) => ({
   name: r.name, phone: r.phone, address: r.address, upi_id: r.upi_id,
   hourly_rate: num(r.hourly_rate), open_hour: Number(r.open_hour), close_hour: Number(r.close_hour),
+  early_bird_on: !!r.early_bird_on, early_bird_limit: Number(r.early_bird_limit ?? 30),
 })
 export const mapPlan = (r) => ({
-  id: r.id, name: r.age_group && !normalizeAgeGroup(r.name).includes(normalizeAgeGroup(r.age_group)) ? `${r.name} (${normalizeAgeGroup(r.age_group)})` : r.name, plain_name: r.name, duration_months: r.duration_months, standard_price: num(r.price), description: r.description, is_active: r.is_active, age_group: normalizeAgeGroup(r.age_group),
+  id: r.id, name: r.age_group && !normalizeAgeGroup(r.name).includes(normalizeAgeGroup(r.age_group)) ? `${r.name} (${normalizeAgeGroup(r.age_group)})` : r.name, plain_name: r.name, duration_months: r.duration_months, standard_price: num(r.price), description: r.description, is_active: r.is_active, age_group: normalizeAgeGroup(r.age_group), is_early_bird: !!r.is_early_bird,
 })
 export const mapStudent = (r) => ({
   id: r.id, full_name: r.full_name, mobile: r.mobile, gender: r.gender || '', date_of_birth: r.date_of_birth || '',

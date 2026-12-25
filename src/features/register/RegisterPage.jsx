@@ -93,6 +93,9 @@ export default function RegisterPage() {
                   <Select placeholder="—" {...register('gender')}><option>Male</option><option>Female</option><option>Other</option></Select>
                 </FormField>
 
+                {plans.some((p) => p.early_bird) && (
+                  <InlineAlert tone="warning">Early Bird offer: only {info.early_bird_left} seat{info.early_bird_left === 1 ? '' : 's'} left.</InlineAlert>
+                )}
                 {groups.length > 0 && (
                   <FormField label="Age group" required>
                     <Select placeholder="Select age group" value={group} onChange={(e) => { setGroup(e.target.value); setPlanId('') }}>
@@ -109,7 +112,7 @@ export default function RegisterPage() {
                           key={p.id} type="button" role="radio" aria-checked={plan?.id === p.id} onClick={() => setPlanId(p.id)}
                           className={cn('rounded-md border p-3 text-left transition-colors', plan?.id === p.id ? 'border-primary bg-success-bg' : 'border-border-heavy bg-surface hover:bg-background')}
                         >
-                          <span className="block text-body-sm font-medium">{durationLabel(p.duration_months)}</span>
+                          <span className="block text-body-sm font-medium">{durationLabel(p.duration_months)}{p.early_bird && <span className="ml-1 text-caption text-warning-text">Early Bird</span>}</span>
                           <span className="block text-body-lg font-semibold">{formatINR(p.price)}</span>
                           {groupPlans.filter((x) => x.duration_months === p.duration_months).length > 1 && <span className="block text-caption text-text-secondary">{p.name}</span>}
                         </button>
