@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { CircleCheck } from 'lucide-react'
+import { Check, CircleCheck, Copy } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button, FormField, InlineAlert, Input, Select } from '@/components/ui'
 import Logo from '@/components/common/Logo'
@@ -12,6 +12,9 @@ import { upiLink } from '@/services/store'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatINR, todayISO } from '@/utils/format'
 
+// upi:// opens whichever app the phone treats as default (often WhatsApp), so also offer the common apps by name
+const UPI_APPS = [['PhonePe', 'phonepe://pay'], ['Google Pay', 'tez://upi/pay'], ['Paytm', 'paytmmp://pay']]
+
 /** Public page (no login), shared on Instagram: register, pick age group and plan, pay by UPI. See migration 0009. */
 export default function RegisterPage() {
   useDocumentTitle('Student registration')
@@ -20,6 +23,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('')
   const [group, setGroup] = useState('')
   const [planId, setPlanId] = useState('')
+  const [copied, setCopied] = useState(false)
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm()
 
   useEffect(() => {
@@ -38,6 +42,15 @@ export default function RegisterPage() {
   const plan = groupPlans.find((p) => p.id === planId) || (groupPlans.length === 1 ? groupPlans[0] : null)
   const paying = !!plan && !!info?.upi_id
   const name = watch('full_name') || ''
+  const payLink = paying ? upiLink({ vpa: info.upi_id, name: info.name, amount: plan.price, note: `Fees - ${name}` }) : ''
+
+  const copyUpi = async () => {
+    try {
+      await navigator.clipboard.writeText(info.upi_id)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { setError('Could not copy. Press and hold the UPI ID to copy it.') }
+  }
 
   const onSubmit = async (d) => {
     setError('')
@@ -126,10 +139,19 @@ export default function RegisterPage() {
                     <p className="text-h1 text-text-primary">{formatINR(plan.price)}</p>
                     {paying && (
                       <div className="mt-3 flex flex-col items-center gap-2">
-                        <Button as="a" className="w-full" href={upiLink({ vpa: info.upi_id, name: info.name, amount: plan.price, note: `Fees - ${name}` })}>Pay with UPI app</Button>
+                        <div className="grid w-full grid-cols-3 gap-2">
+                          {UPI_APPS.map(([label, base]) => <Button key={label} as="a" size="sm" href={payLink.replace('upi://pay', base)}>{label}</Button>)}
+                        </div>
+                        <Button as="a" variant="secondary" size="sm" className="w-full" href={payLink}>Other UPI app</Button>
                         <p className="text-caption text-text-secondary">or scan from another phone</p>
-                        <QRCodeSVG value={upiLink({ vpa: info.upi_id, name: info.name, amount: plan.price, note: `Fees - ${name}` })} size={140} />
-                        <p className="select-all break-all text-body-sm font-medium">{info.upi_id}</p>
+                        <QRCodeSVG value={payLink} size={160} marginSize={2} />
+                        <div className="flex items-center gap-2">
+                          <p className="select-all break-all text-body-lg font-bold text-text-primary">{info.upi_id}</p>
+                          <button type="button" onClick={copyUpi} aria-label="Copy UPI ID" className="shrink-0 rounded-md border border-border-heavy bg-surface p-2 text-text-secondary hover:text-text-primary">
+                            {copied ? <Check size={16} className="text-primary" /> : <Copy size={16} />}
+                          </button>
+                        </div>
+                        {copied && <p role="status" className="text-caption text-primary">UPI ID copied</p>}
                       </div>
                     )}
                   </div>

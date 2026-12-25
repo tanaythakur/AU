@@ -387,7 +387,7 @@ export const isUpcoming = (dateStr) => isAfter(parseISO(dateStr), addDays(TODAY,
 /* ---------------- external links ---------------- */
 /** UPI deep link used for the QR. A scan only opens a payment app; it never confirms a payment. */
 export const upiLink = ({ vpa, name, amount, note }) =>
-  `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(name)}&am=${Number(amount).toFixed(2)}&cu=INR${note ? `&tn=${encodeURIComponent(note)}` : ''}`
+  `upi://pay?pa=${encodeURIComponent(vpa).replace('%40', '@')}&pn=${encodeURIComponent(name)}&am=${Number(amount).toFixed(2)}&cu=INR${note ? `&tn=${encodeURIComponent(note)}` : ''}`
 
 export function whatsappLink(mobile, message) {
   const digits = String(mobile).replace(/\D/g, '')
