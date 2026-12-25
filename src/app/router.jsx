@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AppShell from '@/components/layout/AppShell'
 import ProtectedRoute from '@/features/auth/ProtectedRoute'
 import LoginPage from '@/features/auth/LoginPage'
+import RegisterPage from '@/features/register/RegisterPage'
 import DashboardPage from '@/features/dashboard/DashboardPage'
 import StudentsPage from '@/features/students/StudentsPage'
 import StudentFormPage from '@/features/students/StudentFormPage'
@@ -29,6 +30,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />

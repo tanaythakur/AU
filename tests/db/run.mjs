@@ -31,9 +31,9 @@ try {
     const r = await sup.query("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','v') and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('anon', c.oid, 'insert') or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'))")
     eq(r.rows.map((x) => x.relname), [], 'anon-accessible relations')
   })
-  await T('anon cannot execute any public function', async () => {
+  await T('anon can execute only the public registration function', async () => {
     const r = await sup.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')")
-    eq(r.rows.map((x) => x.proname), [], 'anon-executable functions')
+    eq(r.rows.map((x) => x.proname), ['public_register_student'], 'anon-executable functions')
   })
   await T('money tables have no direct write grants for the API role', async () => {
     const r = await sup.query(`select t.tbl, p.priv from (values ('payments'),('memberships'),('arena_bookings'),('arena_customers'),('audit_logs')) t(tbl)
@@ -82,6 +82,19 @@ try {
     await rejects(asUser(sup, null, (c) => c.query('select * from payments')), /permission denied/)
     await rejects(asUser(sup, null, (c) => c.query("select public.enroll_student('X','9876543210')")), /permission denied/)
     await rejects(asUser(sup, null, (c) => c.query('select public.accounting_summary()')), /permission denied/)
+  })
+  await T('anon: public registration adds one student, ignores repeats, validates and limits', async () => {
+    await asUser(sup, null, async (c) => {
+      const reg = (n, m) => c.query('select public.public_register_student($1, $2)', [n, m])
+      await reg('  Online   Kid ', '9811100000')
+      await reg('online kid', '9811100000')
+      for (let i = 2; i <= 5; i++) await reg(`Sibling ${i}`, '9811100000')
+      await c.query('savepoint s')
+      await rejects(reg('Sixth Child', '9811100000'), /cannot register more/)
+      await c.query('rollback to savepoint s')
+      await rejects(reg('X', '123'), /student name/)
+    })
+    await asUser(sup, null, (c) => rejects(c.query("select public.public_register_student('Bad Mobile', '12345')"), /10-digit/))
   })
   await T('outsider (logged in, not admin): sees nothing and cannot write', async () => {
     const r = await asUser(sup, outsiderId, (c) => c.query('select count(*)::int n from students'))

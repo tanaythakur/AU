@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArchiveRestore, Download, IndianRupee, Pencil, Plus, RefreshCw, Trash2, Users } from 'lucide-react'
-import { Button, DataTable, EmptyState, FilterBar, IconButton, PageHeader, SearchInput, StatusBadge } from '@/components/ui'
+import { ArchiveRestore, Download, IndianRupee, Link2, Pencil, Plus, RefreshCw, Trash2, Users } from 'lucide-react'
+import { Button, DataTable, EmptyState, FilterBar, IconButton, PageHeader, SearchInput, StatusBadge, useToast } from '@/components/ui'
 import { students } from '@/data/db'
 import { studentRow, trashDaysLeft, useStore } from '@/services/store'
 import { downloadCSV, formatDate, formatINR } from '@/utils/format'
@@ -25,6 +25,11 @@ export default function StudentsPage() {
   useDocumentTitle('Students')
   const v = useStore()
   const navigate = useNavigate()
+  const toast = useToast()
+  const copyRegistrationLink = async () => {
+    const url = `${window.location.origin}/register`
+    try { await navigator.clipboard.writeText(url); toast.success('Registration link copied.') } catch { toast.info(url) }
+  }
   const loading = usePageLoading()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
@@ -59,7 +64,7 @@ export default function StudentsPage() {
   }
 
   const columns = [
-    { key: 'full_name', header: 'Student', sortable: true, render: (s) => <div><Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{s.full_name}</Link>{s.status === 'deleted' && <p className="text-caption text-danger-text">Deleted · erased for good in {trashDaysLeft(s)} day{trashDaysLeft(s) === 1 ? '' : 's'}</p>}</div> },
+    { key: 'full_name', header: 'Student', sortable: true, render: (s) => <div><Link to={`/students/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{s.full_name}</Link>{s.source === 'online' && <p className="text-caption text-text-secondary">Registered online</p>}{s.status === 'deleted' && <p className="text-caption text-danger-text">Deleted · erased for good in {trashDaysLeft(s)} day{trashDaysLeft(s) === 1 ? '' : 's'}</p>}</div> },
     { key: 'mobile', header: 'Mobile' },
     { key: 'plan', header: 'Plan', render: (s) => s.current?.plan_name || <span className="text-text-tertiary">—</span> },
     {
@@ -100,6 +105,7 @@ export default function StudentsPage() {
         description="Search, renew and collect payments from one place."
         actions={
           <>
+            <Button variant="secondary" icon={Link2} onClick={copyRegistrationLink}>Registration link</Button>
             <Button variant="secondary" icon={Download} onClick={() => downloadCSV('students.csv', rows.map((s) => ({ name: s.full_name, mobile: s.mobile, plan: s.current?.plan_name, expiry: s.current?.end_date, payment: s.pay_status, due: s.outstanding })))}>Export</Button>
             <Button variant="secondary" onClick={() => setMembershipFor({ new: true })}>New Membership</Button>
             <Button as={Link} to="/students/new" icon={Plus}>Add Student</Button>
