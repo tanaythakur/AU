@@ -28,7 +28,7 @@ export default function StudentsPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const copyRegistrationLink = async () => {
-    const url = `${window.location.origin}/student`
+    const url = `${window.location.origin}/student-register`
     try { await navigator.clipboard.writeText(url); toast.success('Registration link copied.') } catch { toast.info(url) }
   }
   const loading = usePageLoading()

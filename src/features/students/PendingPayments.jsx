@@ -5,7 +5,7 @@ import { registrationRequests } from '@/services/dataLoader'
 import { decideRegistrationPayment, getStudent, useStore } from '@/services/store'
 import { formatINR } from '@/utils/format'
 
-/** UPI payments reported on the public /student page. Nothing is recorded as paid until the admin approves. */
+/** UPI payments reported on the public /student-register page. Nothing is recorded as paid until the admin approves. */
 export default function PendingPayments() {
   useStore()
   const toast = useToast()

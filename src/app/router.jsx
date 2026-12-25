@@ -30,7 +30,8 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/student" element={<RegisterPage />} />
+      <Route path="/student-register" element={<RegisterPage />} />
+      <Route path="/student" element={<Navigate to="/student-register" replace />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
