@@ -1,0 +1,27 @@
+# Calls the public plan list once a day so the free Supabase project does not pause for inactivity.
+# Needs two repository secrets: SUPABASE_URL and SUPABASE_ANON_KEY (the anon / publishable key, never service_role).
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # 09:00 India time
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --max-time 60 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/public_registration_info" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' > /dev/null
+          echo "Database is awake."
