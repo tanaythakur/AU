@@ -10,7 +10,7 @@ import { addDays, addMonths, differenceInCalendarDays, endOfMonth, format, isAft
 import { supabase } from '@/lib/supabaseClient'
 import { formatDate, formatHour } from '@/utils/format'
 import {
-  TODAY, bookings, daysLeft, expenses, incomeEntries, iso, membershipStatus, memberships, payments, plans, students,
+  TODAY, bookings, durationLabel, daysLeft, expenses, incomeEntries, iso, membershipStatus, memberships, payments, plans, students,
 } from '@/data/db'
 import { incomeRecords, totalsFor as accountingTotals } from './accounting'
 import { auditLog, friendlyError, getSettings, isAuthFailure, refresh, useStore } from './dataLoader'
@@ -287,7 +287,7 @@ export async function deleteIncome(id) {
 
 /* ---- plans & settings ---- */
 export async function savePlan(data, id) {
-  const row = { name: data.name.trim(), duration_months: Number(data.duration_months), price: Number(data.standard_price), description: data.description || '', is_active: !!data.is_active, age_group: (data.age_group || '').trim() }
+  const row = { name: data.name.trim() || durationLabel(data.duration_months), duration_months: Number(data.duration_months), price: Number(data.standard_price), description: data.description || '', is_active: !!data.is_active, age_group: (data.age_group || '').trim() }
   await run(id ? supabase.from('membership_plans').update(row).eq('id', id) : supabase.from('membership_plans').insert(row))
   await refresh('plans', 'audit')
 }

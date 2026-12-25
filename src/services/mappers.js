@@ -3,6 +3,8 @@
  * Timestamps are converted to Asia/Kolkata wall-clock strings ('YYYY-MM-DDTHH:mm:ss'),
  * so a date means the same day for the admin no matter where the browser's clock is set.
  */
+import { normalizeAgeGroup } from '../data/db.js'
+
 const istFmt = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
@@ -21,7 +23,7 @@ export const mapSettings = (r) => ({
   hourly_rate: num(r.hourly_rate), open_hour: Number(r.open_hour), close_hour: Number(r.close_hour),
 })
 export const mapPlan = (r) => ({
-  id: r.id, name: r.age_group ? `${r.name} (${r.age_group})` : r.name, plain_name: r.name, duration_months: r.duration_months, standard_price: num(r.price), description: r.description, is_active: r.is_active, age_group: r.age_group || '',
+  id: r.id, name: r.age_group && !normalizeAgeGroup(r.name).includes(normalizeAgeGroup(r.age_group)) ? `${r.name} (${normalizeAgeGroup(r.age_group)})` : r.name, plain_name: r.name, duration_months: r.duration_months, standard_price: num(r.price), description: r.description, is_active: r.is_active, age_group: normalizeAgeGroup(r.age_group),
 })
 export const mapStudent = (r) => ({
   id: r.id, full_name: r.full_name, mobile: r.mobile, gender: r.gender || '', date_of_birth: r.date_of_birth || '',

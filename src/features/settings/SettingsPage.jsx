@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, Pencil, Plus } from 'lucide-react'
-import { Button, Card, CardHeader, Checkbox, DataTable, FormField, Input, Modal, PageHeader, StatusBadge, useToast } from '@/components/ui'
-import { plans } from '@/data/db'
+import { Button, Card, CardHeader, Checkbox, DataTable, FormField, Input, Modal, PageHeader, Select, StatusBadge, useToast } from '@/components/ui'
+import { AGE_GROUPS, DURATIONS, durationLabel, plans } from '@/data/db'
 import { getSettings, savePlan, updateSettings, useStore } from '@/services/store'
 import { formatINR } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -179,10 +179,17 @@ function PlansSection() {
       <Modal open={!!editing} onClose={() => setEditing(null)} size="sm" title={editing === 'new' ? 'Add plan' : 'Edit plan'}
         footer={<><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={handleSubmit(save)}>Save plan</Button></>}>
         <form className="grid gap-4" noValidate onSubmit={handleSubmit(save)}>
-          <FormField label="Plan name" required error={errors.name?.message}><Input error={errors.name} {...register('name', { required: 'Enter a name' })} /></FormField>
-          <FormField label="Age group" hint="For example U-14. Only plans with an age group show on the student page."><Input maxLength={30} {...register('age_group')} /></FormField>
+          <FormField label="Plan name" hint="Optional. Leave empty to use the duration, for example 3 Months."><Input {...register('name')} /></FormField>
+          <FormField label="Age group" hint="Only plans with an age group show on the student page.">
+            <Select placeholder="No age group" {...register('age_group')}>{AGE_GROUPS.map((a) => <option key={a}>{a}</option>)}</Select>
+          </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Months" required error={errors.duration_months?.message}><Input type="number" min="1" error={errors.duration_months} {...register('duration_months', { required: 'Required', min: { value: 1, message: 'Min 1' } })} /></FormField>
+            <FormField label="Duration" required error={errors.duration_months?.message}>
+              <Select placeholder="Select" error={errors.duration_months} {...register('duration_months', { required: 'Required' })}>
+                {/* keeps an older plan with another length editable */}
+                {[...new Set([...DURATIONS, ...(editing?.duration_months ? [editing.duration_months] : [])])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{durationLabel(m)}</option>)}
+              </Select>
+            </FormField>
             <FormField label="Price (₹)" required error={errors.standard_price?.message}><Input type="number" min="0" error={errors.standard_price} {...register('standard_price', { required: 'Required' })} /></FormField>
           </div>
           <Checkbox label="Plan is active" {...register('is_active')} />

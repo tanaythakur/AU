@@ -4,7 +4,8 @@ import { CircleCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button, FormField, InlineAlert, Input, Select } from '@/components/ui'
 import Logo from '@/components/common/Logo'
-import { BRAND } from '@/data/db'
+import { AGE_GROUPS, BRAND, durationLabel, normalizeAgeGroup } from '@/data/db'
+import { cn } from '@/utils/cn'
 import { supabase } from '@/lib/supabaseClient'
 import { friendlyError } from '@/services/dataLoader'
 import { upiLink } from '@/services/store'
@@ -31,9 +32,9 @@ export default function RegisterPage() {
     return () => { alive = false }
   }, [])
 
-  const plans = info?.plans || []
-  const groups = [...new Set(plans.map((p) => p.age_group))]
-  const groupPlans = plans.filter((p) => p.age_group === group)
+  const plans = (info?.plans || []).map((p) => ({ ...p, age_group: normalizeAgeGroup(p.age_group) }))
+  const groups = [...new Set(plans.map((p) => p.age_group))].sort((a, b) => AGE_GROUPS.indexOf(a) - AGE_GROUPS.indexOf(b))
+  const groupPlans = plans.filter((p) => p.age_group === group).sort((a, b) => a.duration_months - b.duration_months || a.price - b.price)
   const plan = groupPlans.find((p) => p.id === planId) || (groupPlans.length === 1 ? groupPlans[0] : null)
   const paying = !!plan && !!info?.upi_id
   const name = watch('full_name') || ''
@@ -100,11 +101,21 @@ export default function RegisterPage() {
                   </FormField>
                 )}
                 {groupPlans.length > 1 && (
-                  <FormField label="Plan" required>
-                    <Select placeholder="Select plan" value={planId} onChange={(e) => setPlanId(e.target.value)}>
-                      {groupPlans.map((p) => <option key={p.id} value={p.id}>{p.name} — {formatINR(p.price)}</option>)}
-                    </Select>
-                  </FormField>
+                  <div>
+                    <p className="mb-1 text-body-sm font-medium text-text-primary">Plan<span className="ml-0.5 text-danger">*</span></p>
+                    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Plan">
+                      {groupPlans.map((p) => (
+                        <button
+                          key={p.id} type="button" role="radio" aria-checked={plan?.id === p.id} onClick={() => setPlanId(p.id)}
+                          className={cn('rounded-md border p-3 text-left transition-colors', plan?.id === p.id ? 'border-primary bg-success-bg' : 'border-border-heavy bg-surface hover:bg-background')}
+                        >
+                          <span className="block text-body-sm font-medium">{durationLabel(p.duration_months)}</span>
+                          <span className="block text-body-lg font-semibold">{formatINR(p.price)}</span>
+                          {groupPlans.filter((x) => x.duration_months === p.duration_months).length > 1 && <span className="block text-caption text-text-secondary">{p.name}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
                 {plan && (
                   <div className="rounded-md border border-border bg-background/60 p-4 text-center">
