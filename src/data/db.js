@@ -9,7 +9,7 @@ export const AGE_GROUPS = ['U-14', 'U-16', 'U-19', 'U-23']
 /** 'U - 16' and 'u-16' are the same group as 'U-16' (older plans were typed by hand). */
 export const normalizeAgeGroup = (g) => String(g || '').replace(/\s+/g, '').toUpperCase()
 
-export const DURATIONS = [1, 3, 6, 12]
+export const DURATIONS = [1, 3]
 export const durationLabel = (months) => (Number(months) === 1 ? 'Monthly' : `${months} Months`)
 
 export const BRAND = { name: 'Cricket Academy', tagline: 'Sports Arena · Chhindwara' }
