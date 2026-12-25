@@ -138,6 +138,11 @@ export async function refundPayment(id) {
   await refresh('payments', 'audit')
 }
 
+export async function decideRegistrationPayment(id, approve) {
+  await run(supabase.rpc('decide_registration_payment', { p_id: id, p_approve: approve }))
+  await refresh('requests', 'memberships', 'payments', 'audit')
+}
+
 export async function updateStudent(id, patch) {
   await run(supabase.from('students').update({
     full_name: patch.full_name.trim(), mobile: patch.mobile.trim(), gender: patch.gender || null, date_of_birth: patch.date_of_birth || null,
@@ -282,7 +287,7 @@ export async function deleteIncome(id) {
 
 /* ---- plans & settings ---- */
 export async function savePlan(data, id) {
-  const row = { name: data.name.trim(), duration_months: Number(data.duration_months), price: Number(data.standard_price), description: data.description || '', is_active: !!data.is_active }
+  const row = { name: data.name.trim(), duration_months: Number(data.duration_months), price: Number(data.standard_price), description: data.description || '', is_active: !!data.is_active, age_group: (data.age_group || '').trim() }
   await run(id ? supabase.from('membership_plans').update(row).eq('id', id) : supabase.from('membership_plans').insert(row))
   await refresh('plans', 'audit')
 }

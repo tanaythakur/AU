@@ -29,6 +29,7 @@ export const useDataStatus = () => useSyncExternalStore(subscribe, () => status)
 
 /* ---------------- collections that live here ---------------- */
 export const auditLog = []
+export const registrationRequests = []
 const customers = []
 const DEFAULT_SETTINGS = { name: 'Cricket Academy', phone: '', address: '', upi_id: '', hourly_rate: 500, open_hour: 6, close_hour: 22 }
 let settings = { ...DEFAULT_SETTINGS }
@@ -87,6 +88,8 @@ const FETCH = {
   income: () => fetchAll('income_entries', 'income_date'),
   audit: async () => { const { data, error } = await supabase.from('audit_logs').select('*').order('id', { ascending: false }).limit(500); if (error) throw error; return data },
 }
+// payments reported on the public page; an empty list until migration 0009 is applied, so the app still opens
+FETCH.requests = () => fetchAll('registration_payments', 'created_at').catch((e) => { if (['42P01', 'PGRST205'].includes(e.code)) return []; throw e })
 const ALL = Object.keys(FETCH)
 // payment rows are mapped using memberships (for student_id) and bookings using customers
 const EXPAND = { memberships: ['payments'], payments: ['memberships'], bookings: ['customers'], customers: ['bookings'] }
@@ -115,6 +118,7 @@ function mapAll(keys) {
   }
   if (has('expenses')) replaceAll(expenses, raw.expenses.map(M.mapExpense).sort((a, b) => b.expense_date.localeCompare(a.expense_date)))
   if (has('income')) replaceAll(incomeEntries, raw.income.map(M.mapIncome))
+  if (has('requests')) replaceAll(registrationRequests, raw.requests.map((r) => ({ ...r, amount: Number(r.amount) })))
   if (has('audit')) replaceAll(auditLog, raw.audit.map(M.mapAudit))
 }
 
@@ -153,7 +157,7 @@ export async function refresh(...keys) {
 
 /** On sign-out: drop everything so no data lingers in memory. */
 export function resetData() {
-  ;[plans, students, memberships, payments, bookings, expenses, incomeEntries, auditLog, customers].forEach((a) => { a.length = 0 })
+  ;[plans, students, memberships, payments, bookings, expenses, incomeEntries, auditLog, customers, registrationRequests].forEach((a) => { a.length = 0 })
   raw = {}
   settings = { ...DEFAULT_SETTINGS }
   setStatus({ state: 'idle', error: null })

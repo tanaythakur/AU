@@ -31,9 +31,9 @@ try {
     const r = await sup.query("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','v') and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('anon', c.oid, 'insert') or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'))")
     eq(r.rows.map((x) => x.relname), [], 'anon-accessible relations')
   })
-  await T('anon can execute only the public registration function', async () => {
+  await T('anon can execute only the two public registration functions', async () => {
     const r = await sup.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')")
-    eq(r.rows.map((x) => x.proname), ['public_register_student'], 'anon-executable functions')
+    eq(r.rows.map((x) => x.proname), ['public_register_student', 'public_registration_info'], 'anon-executable functions')
   })
   await T('money tables have no direct write grants for the API role', async () => {
     const r = await sup.query(`select t.tbl, p.priv from (values ('payments'),('memberships'),('arena_bookings'),('arena_customers'),('audit_logs')) t(tbl)

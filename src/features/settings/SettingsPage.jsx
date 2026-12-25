@@ -151,7 +151,7 @@ function PlansSection() {
   const [editing, setEditing] = useState(null) // plan | 'new'
   const { register, handleSubmit, reset, formState: { errors } } = useForm()
   const open = (p) => {
-    reset(p === 'new' ? { name: '', duration_months: '', standard_price: '', description: '', is_active: true } : p)
+    reset(p === 'new' ? { name: '', duration_months: '', standard_price: '', description: '', is_active: true, age_group: '' } : { ...p, name: p.plain_name })
     setEditing(p)
   }
   const save = async (d) => {
@@ -163,6 +163,7 @@ function PlansSection() {
   }
   const cols = [
     { key: 'name', header: 'Plan', render: (p) => <span className="font-medium">{p.name}</span> },
+    { key: 'age_group', header: 'Age group', render: (p) => p.age_group || '—' },
     { key: 'duration_months', header: 'Duration', render: (p) => `${p.duration_months} month${p.duration_months > 1 ? 's' : ''}` },
     { key: 'standard_price', header: 'Price', align: 'right', render: (p) => formatINR(p.standard_price) },
     { key: 'is_active', header: 'Status', render: (p) => <StatusBadge status={p.is_active ? 'active' : 'inactive'} /> },
@@ -179,6 +180,7 @@ function PlansSection() {
         footer={<><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={handleSubmit(save)}>Save plan</Button></>}>
         <form className="grid gap-4" noValidate onSubmit={handleSubmit(save)}>
           <FormField label="Plan name" required error={errors.name?.message}><Input error={errors.name} {...register('name', { required: 'Enter a name' })} /></FormField>
+          <FormField label="Age group" hint="For example U-14. Only plans with an age group show on the student page."><Input maxLength={30} {...register('age_group')} /></FormField>
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Months" required error={errors.duration_months?.message}><Input type="number" min="1" error={errors.duration_months} {...register('duration_months', { required: 'Required', min: { value: 1, message: 'Min 1' } })} /></FormField>
             <FormField label="Price (₹)" required error={errors.standard_price?.message}><Input type="number" min="0" error={errors.standard_price} {...register('standard_price', { required: 'Required' })} /></FormField>

@@ -11,6 +11,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import MembershipDrawer from './MembershipDrawer'
 import CollectDrawer from '@/features/payments/CollectDrawer'
 import StudentRemoveDialog from './StudentRemoveDialog'
+import PendingPayments from './PendingPayments'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -27,7 +28,7 @@ export default function StudentsPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const copyRegistrationLink = async () => {
-    const url = `${window.location.origin}/register`
+    const url = `${window.location.origin}/student`
     try { await navigator.clipboard.writeText(url); toast.success('Registration link copied.') } catch { toast.info(url) }
   }
   const loading = usePageLoading()
@@ -112,6 +113,7 @@ export default function StudentsPage() {
           </>
         }
       />
+      <PendingPayments />
       <FilterBar>
         <SearchInput value={q} onChange={setQ} placeholder="Search name or mobile" />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick filter">

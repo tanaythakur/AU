@@ -35,6 +35,7 @@ update public.academy_settings
 -- TRUNCATE removes rows without firing the "payments cannot be deleted" / "audit cannot be changed" row triggers.
 truncate table
   public.audit_logs,
+  public.registration_payments,
   public.payments,
   public.memberships,
   public.arena_bookings,

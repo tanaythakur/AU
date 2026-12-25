@@ -1,34 +1,60 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { CircleCheck } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Button, FormField, InlineAlert, Input, Select } from '@/components/ui'
 import Logo from '@/components/common/Logo'
 import { BRAND } from '@/data/db'
 import { supabase } from '@/lib/supabaseClient'
 import { friendlyError } from '@/services/dataLoader'
+import { upiLink } from '@/services/store'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { todayISO } from '@/utils/format'
+import { formatINR, todayISO } from '@/utils/format'
 
-/** Public page (no login): the link shared on Instagram. Adds a student record only; see migration 0009. */
+/** Public page (no login), shared on Instagram: register, pick age group and plan, pay by UPI. See migration 0009. */
 export default function RegisterPage() {
   useDocumentTitle('Student registration')
-  const [done, setDone] = useState(false)
+  const [info, setInfo] = useState(null)
+  const [done, setDone] = useState(null) // null | { paid }
   const [error, setError] = useState('')
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm()
+  const [group, setGroup] = useState('')
+  const [planId, setPlanId] = useState('')
+  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm()
+
+  useEffect(() => {
+    let alive = true
+    supabase.rpc('public_registration_info').then(({ data, error: e }) => {
+      if (!alive) return
+      if (e) setError(friendlyError(e).message)
+      else setInfo(data)
+    })
+    return () => { alive = false }
+  }, [])
+
+  const plans = info?.plans || []
+  const groups = [...new Set(plans.map((p) => p.age_group))]
+  const groupPlans = plans.filter((p) => p.age_group === group)
+  const plan = groupPlans.find((p) => p.id === planId) || (groupPlans.length === 1 ? groupPlans[0] : null)
+  const paying = !!plan && !!info?.upi_id
+  const name = watch('full_name') || ''
 
   const onSubmit = async (d) => {
     setError('')
-    if (d.website) return setDone(true) // hidden field: only bots fill it
+    if (d.website) return setDone({ paid: paying }) // hidden field: only bots fill it
+    if (plans.length && !plan) return setError('Select your age group and plan.')
     try {
       const res = await supabase.rpc('public_register_student', {
         p_full_name: d.full_name, p_mobile: d.mobile, p_gender: d.gender || null, p_date_of_birth: d.date_of_birth || null,
+        p_plan_id: plan?.id || null, p_utr: paying ? d.utr : null,
       })
       if (res.error) throw res.error
-      setDone(true)
+      setDone({ paid: paying })
     } catch (e) {
       setError(friendlyError(e).message)
     }
   }
+
+  const restart = () => { reset(); setGroup(''); setPlanId(''); setDone(null) }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -42,8 +68,10 @@ export default function RegisterPage() {
             <div className="flex flex-col items-center text-center" role="status">
               <CircleCheck size={48} className="mb-3 text-primary" />
               <h1 className="text-h1 text-text-primary">Registration received</h1>
-              <p className="mt-2 text-body-sm text-text-secondary">Thank you! The academy will contact you about plans and timings.</p>
-              <Button variant="secondary" className="mt-6" onClick={() => { reset(); setDone(false) }}>Register another student</Button>
+              <p className="mt-2 text-body-sm text-text-secondary">
+                {done.paid ? 'Thank you! The academy will check your payment and confirm your membership.' : 'Thank you! The academy will contact you about plans and timings.'}
+              </p>
+              <Button variant="secondary" className="mt-6" onClick={restart}>Register another student</Button>
             </div>
           ) : (
             <>
@@ -63,8 +91,43 @@ export default function RegisterPage() {
                 <FormField label="Gender">
                   <Select placeholder="—" {...register('gender')}><option>Male</option><option>Female</option><option>Other</option></Select>
                 </FormField>
+
+                {groups.length > 0 && (
+                  <FormField label="Age group" required>
+                    <Select placeholder="Select age group" value={group} onChange={(e) => { setGroup(e.target.value); setPlanId('') }}>
+                      {groups.map((g) => <option key={g}>{g}</option>)}
+                    </Select>
+                  </FormField>
+                )}
+                {groupPlans.length > 1 && (
+                  <FormField label="Plan" required>
+                    <Select placeholder="Select plan" value={planId} onChange={(e) => setPlanId(e.target.value)}>
+                      {groupPlans.map((p) => <option key={p.id} value={p.id}>{p.name} — {formatINR(p.price)}</option>)}
+                    </Select>
+                  </FormField>
+                )}
+                {plan && (
+                  <div className="rounded-md border border-border bg-background/60 p-4 text-center">
+                    <p className="text-body-sm text-text-secondary">{plan.name} · {plan.duration_months} month{plan.duration_months > 1 ? 's' : ''}</p>
+                    <p className="text-h1 text-text-primary">{formatINR(plan.price)}</p>
+                    {paying && (
+                      <div className="mt-3 flex flex-col items-center gap-2">
+                        <Button as="a" className="w-full" href={upiLink({ vpa: info.upi_id, name: info.name, amount: plan.price, note: `Fees - ${name}` })}>Pay with UPI app</Button>
+                        <p className="text-caption text-text-secondary">or scan from another phone</p>
+                        <QRCodeSVG value={upiLink({ vpa: info.upi_id, name: info.name, amount: plan.price, note: `Fees - ${name}` })} size={140} />
+                        <p className="select-all break-all text-body-sm font-medium">{info.upi_id}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {paying && (
+                  <FormField label="UTR number (12 digits)" required error={errors.utr?.message} hint="After paying, copy the UTR / UPI reference number from your UPI app.">
+                    <Input inputMode="numeric" maxLength={12} error={errors.utr} {...register('utr', { shouldUnregister: true, pattern: { value: /^\d{12}$/, message: 'Enter the 12-digit UTR number' }, required: 'Pay first, then enter the UTR number' })} />
+                  </FormField>
+                )}
+
                 <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" {...register('website')} />
-                <Button type="submit" className="w-full" size="lg" loading={isSubmitting}>Register</Button>
+                <Button type="submit" className="w-full" size="lg" loading={isSubmitting} disabled={!info}>{paying ? 'Submit registration' : 'Register'}</Button>
                 <p className="text-caption text-text-secondary">Your details are used only by the academy to contact you.</p>
               </form>
             </>

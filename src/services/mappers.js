@@ -21,11 +21,11 @@ export const mapSettings = (r) => ({
   hourly_rate: num(r.hourly_rate), open_hour: Number(r.open_hour), close_hour: Number(r.close_hour),
 })
 export const mapPlan = (r) => ({
-  id: r.id, name: r.name, duration_months: r.duration_months, standard_price: num(r.price), description: r.description, is_active: r.is_active,
+  id: r.id, name: r.age_group ? `${r.name} (${r.age_group})` : r.name, plain_name: r.name, duration_months: r.duration_months, standard_price: num(r.price), description: r.description, is_active: r.is_active, age_group: r.age_group || '',
 })
 export const mapStudent = (r) => ({
   id: r.id, full_name: r.full_name, mobile: r.mobile, gender: r.gender || '', date_of_birth: r.date_of_birth || '',
-  admission_date: r.admission_date, status: r.status, source: r.source || 'admin', deleted_at: r.deleted_at ? toIST(r.deleted_at) : '',
+  admission_date: r.admission_date, status: r.status, source: r.source || 'admin', age_group: r.age_group || '', deleted_at: r.deleted_at ? toIST(r.deleted_at) : '',
 })
 export const mapMembership = (r) => ({
   id: r.id, student_id: r.student_id, plan_id: r.plan_id, plan_name: r.plan_name, duration_months: r.duration_months,
